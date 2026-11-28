@@ -41,6 +41,14 @@ export async function updateProduct(id, updates) {
   }));
 }
 
+export async function markProductAsSold(id) {
+  return withId(
+    await request(`/products/${encodeURIComponent(id)}/sold`, {
+      method: "PATCH",
+    })
+  );
+}
+
 export async function deleteProduct(id) {
   return request(`/products/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

@@ -4,6 +4,7 @@ const Product = require("../models/Product");
 const User = require("../models/User");
 const { optionalAuth, requireAuth } = require("../middleware/requireAuth");
 const createNotification = require("../utils/createNotification");
+const Message = require("../models/Message");
 
 const router = express.Router();
 
@@ -15,10 +16,19 @@ function validId(id) {
 router.get("/", optionalAuth, async (req, res) => {
   try {
     const filter = req.user?.role === "admin"
-      ? {}
-      : req.user
-        ? { $or: [{ moderationStatus: "approved" }, { sellerId: String(req.user._id) }] }
-        : { moderationStatus: "approved" };
+  ? {}
+  : req.user
+    ? {
+        status: "available",
+        $or: [
+          { moderationStatus: "approved" },
+          { sellerId: String(req.user._id) },
+        ],
+      }
+    : {
+        status: "available",
+        moderationStatus: "approved",
+      };
     const products = await Product.find(filter).sort({ createdAt: -1 });
     res.status(200).json(products);
   } catch {
@@ -96,6 +106,70 @@ router.post("/", requireAuth, async (req, res) => {
     }
 
     res.status(500).json({ message: "Failed to create product" });
+  }
+});
+
+// PATCH /api/products/:id/sold — mark product as sold
+router.patch("/:id/sold", requireAuth, async (req, res) => {
+  if (!validId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid product ID" });
+  }
+
+  try {
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    if (String(product.sellerId) !== String(req.user._id)) {
+      return res.status(403).json({
+        message: "Only the seller can mark this listing as sold.",
+      });
+    }
+
+    if (product.status === "sold") {
+      return res.status(400).json({ message: "This listing is already sold." });
+    }
+
+    product.status = "sold";
+    await product.save();
+
+    // Find buyers who sent or received messages about this product.
+    const messages = await Message.find({
+      productId: product._id,
+    }).select("senderId recipientId");
+
+    const sellerId = String(product.sellerId);
+    const buyerIds = new Set();
+
+    messages.forEach((message) => {
+      const senderId = String(message.senderId);
+      const recipientId = String(message.recipientId);
+
+      if (senderId !== sellerId) buyerIds.add(senderId);
+      if (recipientId !== sellerId) buyerIds.add(recipientId);
+    });
+
+    await Promise.all(
+      [...buyerIds].map((buyerId) =>
+        createNotification({
+          userId: buyerId,
+          type: "listing_sold",
+          title: "Item marked as sold",
+          message: `${product.title} has been marked as sold by the seller.`,
+          link: `/app/marketplace`,
+        })
+      )
+    );
+
+    return res.status(200).json({
+      message: "Listing marked as sold.",
+      product,
+    });
+  } catch (error) {
+    console.error("Mark sold error:", error);
+    return res.status(500).json({ message: "Failed to mark listing as sold." });
   }
 });
 

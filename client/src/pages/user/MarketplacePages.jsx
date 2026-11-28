@@ -241,8 +241,7 @@ export function OrdersPage() {
 
 export function ProductDetailsPage() {
   const { id } = useParams();
-  const { favorites, toggleFavorite, listings, requireLogin, addToCart, getStock, profile, updateListing } = useOutletContext();
-  const [notice, setNotice] = useState("");
+  const { favorites, toggleFavorite, listings, requireLogin, addToCart, getStock, profile, updateListing, markListingAsSold } = useOutletContext();  const [notice, setNotice] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("Misleading listing");
   const [reportDetails, setReportDetails] = useState("");
@@ -303,11 +302,53 @@ export function ProductDetailsPage() {
         <div className="product-description-block"><h2>Item details</h2><p className="details-description">{product.description}</p></div>
         <div className="seller-card"><span className="person-mark">{product.sellerName?.[0] || "S"}</span><span><small>Seller</small><b>{product.sellerName}</b><em>CvSU student · Indang Main Campus</em></span><span className="seller-arrow" aria-hidden="true">›</span></div>
         <div className="product-shop-actions">
-          {isSeller ? <div className="details-actions"><button className="button button-primary" disabled={unavailable || product.moderationStatus !== "approved"} onClick={async () => { if (window.confirm("Mark this listing as sold?")) { const saved = await updateListing(product.id, { status: "sold" }); setNotice(saved ? "Listing marked as sold." : "Could not update this listing."); } }}>{product.moderationStatus !== "approved" ? product.moderationStatus === "rejected" ? "Rejected · edit to resubmit" : "Pending admin approval" : product.status === "sold" ? "Marked as sold" : "Mark as sold"}</button><button className="button button-secondary" onClick={() => navigate("/app/profile/listings")}>Manage listing</button></div> : <>
-            <div className="product-buy-actions">{offers.map((offer) => <button key={offer} className={`button ${offer === offers[0] ? "button-primary" : "button-secondary"}`} disabled={unavailable} onClick={() => addItem(offer)}>{unavailable ? "Out of stock" : `Add to cart · ₱${getOfferPrice(product, offer).toLocaleString("en-PH")}${offer === "rent" ? "/day" : ""}`}</button>)}</div>
+        {isSeller ? (
+  <div className="details-actions">
+    <button
+      className="button button-primary"
+      disabled={
+        unavailable ||
+        product.moderationStatus !== "approved" ||
+        product.status === "sold"
+      }
+      onClick={async () => {
+        if (window.confirm("Mark this listing as sold?")) {
+          try {
+            const saved = await markListingAsSold(product.id);
+
+            setNotice(
+              saved
+                ? "Listing marked as sold. Buyers who messaged you about this item will be notified."
+                : "Could not mark this listing as sold."
+            );
+          } catch {
+            setNotice("Could not mark this listing as sold.");
+          }
+        }
+      }}
+    >
+      {product.moderationStatus !== "approved"
+        ? product.moderationStatus === "rejected"
+          ? "Rejected · edit to resubmit"
+          : "Pending admin approval"
+        : product.status === "sold"
+          ? "Marked as sold"
+          : "Mark as sold"}
+    </button>
+
+    <button
+      className="button button-secondary"
+      onClick={() => navigate("/app/profile/listings")}
+    >
+      Manage listing
+    </button>
+  </div>
+) : (
+  <>            <div className="product-buy-actions">{offers.map((offer) => <button key={offer} className={`button ${offer === offers[0] ? "button-primary" : "button-secondary"}`} disabled={unavailable} onClick={() => addItem(offer)}>{unavailable ? "Out of stock" : `Add to cart · ₱${getOfferPrice(product, offer).toLocaleString("en-PH")}${offer === "rent" ? "/day" : ""}`}</button>)}</div>
             <div className="product-secondary-actions"><button className="button button-secondary" onClick={messageSeller}>Message seller</button><button className={`button button-secondary ${favorites.includes(product.id) ? "is-saved" : ""}`} onClick={() => toggleFavorite(product.id)}>{favorites.includes(product.id) ? "♥ Saved" : "♡ Save listing"}</button></div>
             <button className="report-listing-link" type="button" onClick={() => { if (requireLogin(`/app/products/${id}`)) setReportOpen((open) => !open); }}>Report this listing</button>
-          </>}
+            </>
+        )}
         </div>
         <div className="shop-promise"><span aria-hidden="true">✓</span><p><strong>Student-to-student transaction</strong><small>Arrange a safe campus meetup and pay in person.</small></p></div>
         {reportOpen && <form className="listing-report-form" onSubmit={submitReport}>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AuthDialog, Brand } from "../pages/public/PublicPages";
 import { getListingStock } from "../data/demoProducts";
-import { clearAuthSession, createOrders, createProduct, deleteProduct as deleteProductRequest, getCurrentUser, getNotifications, getOrders, getProducts, getStoredUser, markAllNotificationsRead, markNotificationRead, updateCurrentUser, updateOrder as updateOrderRequest, updateProduct } from "../services/api";
+import { clearAuthSession, createOrders, createProduct, deleteProduct as deleteProductRequest, getCurrentUser, getNotifications, getOrders, getProducts, getStoredUser, markAllNotificationsRead, markNotificationRead, updateCurrentUser, updateOrder as updateOrderRequest, updateProduct, markProductAsSold } from "../services/api";
 
 const navigation = [
   ["/app/marketplace", "Home", "home"],
@@ -217,8 +217,35 @@ export default function AppLayout() {
   const updateListing = async (id, updates) => {
     try {
       const saved = await updateProduct(id, updates);
-      setListings((current) => current.map((listing) => listing.id === id ? saved : listing));
-      setMyListings((current) => current.map((listing) => listing.id === id ? saved : listing));
+  
+      setListings((current) =>
+        current.map((listing) => listing.id === id ? saved : listing)
+      );
+  
+      setMyListings((current) =>
+        current.map((listing) => listing.id === id ? saved : listing)
+      );
+  
+      setListingError("");
+      return true;
+    } catch (error) {
+      setListingError(error.message);
+      return false;
+    }
+  };
+
+  const markListingAsSold = async (id) => {
+    try {
+      const saved = await markProductAsSold(id);
+  
+      setListings((current) =>
+        current.map((listing) => listing.id === id ? saved : listing)
+      );
+  
+      setMyListings((current) =>
+        current.map((listing) => listing.id === id ? saved : listing)
+      );
+  
       setListingError("");
       return true;
     } catch (error) {
@@ -310,6 +337,7 @@ export default function AppLayout() {
     listingsLoading,
     addListing,
     updateListing,
+    markListingAsSold,
     deleteListing,
     orders,
     ordersError,
@@ -401,3 +429,4 @@ export default function AppLayout() {
     </div>
   );
 }
+ 
