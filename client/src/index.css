@@ -714,3 +714,10 @@ p { line-height: 1.5; }
   .swipe-arrow { display: none; }
   .auth-panel { padding: 21px 17px; }
 }
+
+/* Prevent mobile browser zoom when focusing inputs */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
