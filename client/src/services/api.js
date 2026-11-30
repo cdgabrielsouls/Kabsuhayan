@@ -13,7 +13,8 @@ async function request(path, options = {}) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.message || "The request could not be completed. Please try again.");
+    const detail = data.skipped?.[0]?.message;
+    throw new Error([data.message, detail].filter(Boolean).join(" ") || "The request could not be completed. Please try again.");
   }
   return data;
 }
@@ -121,6 +122,17 @@ export async function updateOrder(orderId, updates) {
     method: "PATCH",
     body: JSON.stringify(updates),
   });
+}
+
+export async function submitOrderReview(orderId, { rating, review }) {
+  return request(`/orders/${encodeURIComponent(orderId)}/review`, {
+    method: "POST",
+    body: JSON.stringify({ rating, review }),
+  });
+}
+
+export async function getProductReviews(productId) {
+  return request(`/products/${encodeURIComponent(productId)}/reviews`);
 }
 
 export async function getAdminListings(status = "pending") {

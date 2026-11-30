@@ -46,11 +46,17 @@ export default function MessagePanel({ profile }) {
     }
 
     let active = true;
+    let readRefreshSent = false;
     const refresh = () => getMessageThread(selected.otherUserId, selected.productId)
       .then((result) => {
         if (!active) return;
         setThreadInfo(result);
         setThread(result.messages);
+        if (!readRefreshSent) {
+          readRefreshSent = true;
+          window.dispatchEvent(new Event("kabsuhayan:messages"));
+          window.dispatchEvent(new Event("kabsuhayan:notifications"));
+        }
         const readAt = new Date().toISOString();
         setMessages((current) => current.map((message) =>
           String(message.productId) === String(selected.productId)

@@ -110,6 +110,7 @@ export default function App() {
     <Route path="/app/home" element={<Navigate to="/app/marketplace" replace />} />
     <Route path="/app/marketplace" element={<MarketplacePage />} />
     <Route path="/app/cart" element={<AuthRequired><CartPage /></AuthRequired>} />
+    <Route path="/app/checkout" element={<AuthRequired><CartPage directCheckout /></AuthRequired>} />
     <Route path="/app/orders" element={<AuthRequired><OrdersPage /></AuthRequired>} />
     <Route path="/app/products/:id" element={<ProductDetailsPage />} />
     <Route path="/app/swipe" element={<SwipePage />} />

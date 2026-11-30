@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
-import { getOfferPrice, getOfferTypes, getListingStock } from "../data/demoProducts";
+import { getOfferPrice, getOfferTypes, getListingStock } from "../data/productUtils";
 
 export default function ProductCard({ product, isFavorite = false, onToggleFavorite, showFavorite = true }) {
   const offers = getOfferTypes(product);
   const stock = getListingStock(product);
+  const rentalUnavailable = offers.includes("rent") && ["reserved", "rented"].includes(product.status);
+  const soldOut = stock <= 0 || ["sold", "unavailable"].includes(product.status);
   return (
     <article className="product-card">
       <Link className="product-photo-link" to={`/app/products/${product.id}`}>
@@ -14,6 +16,8 @@ export default function ProductCard({ product, isFavorite = false, onToggleFavor
             <span className="photo-placeholder" aria-hidden="true">{product.symbol || "□"}</span>
           )}
           <span className={`listing-tag ${offers.length > 1 ? "both" : offers[0]}`}>{offers.length > 1 ? "For sale + rent" : offers[0] === "rent" ? "For rent" : "For sale"}</span>
+          <span className={`item-condition-tag ${product.condition === "New" ? "new" : "used"}`}>{product.condition === "New" ? "Brand new" : "Second-hand"}</span>
+          {(rentalUnavailable || soldOut) && <span className="listing-stock-overlay">{rentalUnavailable ? "Currently unavailable" : product.condition === "New" ? "Out of stock" : "Sold out"}</span>}
         </div>
       </Link>
       {showFavorite && <button
@@ -28,7 +32,8 @@ export default function ProductCard({ product, isFavorite = false, onToggleFavor
       <div className="product-info">
         <Link to={`/app/products/${product.id}`} className="product-title">{product.title}</Link>
         {offers.length > 1 ? <div className="product-price product-price-both"><span>Buy ₱{getOfferPrice(product, "buy").toLocaleString("en-PH")}</span><span>Rent ₱{getOfferPrice(product, "rent").toLocaleString("en-PH")}<small> / day</small></span></div> : <p className="product-price">₱{getOfferPrice(product, offers[0]).toLocaleString("en-PH")}{offers[0] === "rent" ? <small> / day</small> : null}</p>}
-        <p className="product-meta">{product.categoryLabel || product.category} · {product.sellerName} · {stock} in stock</p>
+        {product.ratingCount > 0 && <p className="product-rating-summary"><span>★</span> {Number(product.ratingAverage).toFixed(1)} <small>({product.ratingCount})</small></p>}
+        <p className="product-meta">{product.categoryLabel || product.category} · {product.sellerName} · {rentalUnavailable ? "Currently unavailable" : soldOut ? product.condition === "New" ? "Out of stock" : "Sold out" : `${stock} in stock`}</p>
       </div>
     </article>
   );

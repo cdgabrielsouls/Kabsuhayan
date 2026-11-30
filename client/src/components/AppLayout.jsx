@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { MdOutlineSwipe } from "react-icons/md";
 import { AuthDialog, Brand } from "../pages/public/PublicPages";
-import { getListingStock } from "../data/demoProducts";
-import { clearAuthSession, createOrders, createProduct, deleteProduct as deleteProductRequest, getCurrentUser, getNotifications, getOrders, getProducts, getStoredUser, markAllNotificationsRead, markNotificationRead, updateCurrentUser, updateOrder as updateOrderRequest, updateProduct, markProductAsSold } from "../services/api";
+import { getListingStock } from "../data/productUtils";
+import { clearAuthSession, createOrders, createProduct, deleteProduct as deleteProductRequest, getCurrentUser, getMessages, getNotifications, getOrders, getProducts, getStoredUser, markAllNotificationsRead, markNotificationRead, submitOrderReview as submitOrderReviewRequest, updateCurrentUser, updateOrder as updateOrderRequest, updateProduct, markProductAsSold } from "../services/api";
 
 const navigation = [
   ["/app/marketplace", "Home", "home"],
@@ -16,7 +17,7 @@ function NavIcon({ name }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
   if (name === "home") return <svg viewBox="0 0 24 24" {...common}><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>;
   if (name === "orders") return <svg viewBox="0 0 24 24" {...common}><rect x="4" y="5" width="16" height="17" rx="2" /><path d="M9 5V3h6v2M8 11h8M8 15h8M8 19h8" /></svg>;
-  if (name === "swipe") return <svg viewBox="0 0 24 24" {...common}><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11 5a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v5-2a1.5 1.5 0 0 1 3 0v5.5a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.4-1.9L4 16.2a1.7 1.7 0 0 1 2.4-2.4L8 15.3" /><path d="M4 5H2m2 0L2 3m2 2L2 7" /></svg>;
+  if (name === "swipe") return <MdOutlineSwipe aria-hidden="true" />;
   if (name === "chat") return <svg viewBox="0 0 24 24" {...common}><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-3.5-.7L4 20l1.2-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7z" /><circle cx="8.5" cy="12" r=".6" /><circle cx="12" cy="12" r=".6" /><circle cx="15.5" cy="12" r=".6" /></svg>;
   return <svg viewBox="0 0 24 24" {...common}><circle cx="12" cy="7.5" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
 }
@@ -32,9 +33,13 @@ function toProfile(user) {
   };
 }
 
-function loadCartItems() {
+function getCartStorageKey(accountId) {
+  return accountId ? `kabsuhayan-cart:${accountId}` : "kabsuhayan-cart:guest";
+}
+
+function loadCartItems(accountId) {
   try {
-    const saved = JSON.parse(localStorage.getItem("kabsuhayan-cart") || "[]");
+    const saved = JSON.parse(localStorage.getItem(getCartStorageKey(accountId)) || "[]");
     return Array.isArray(saved) ? saved : [];
   } catch {
     return [];
@@ -54,9 +59,10 @@ export default function AppLayout() {
   const [ordersError, setOrdersError] = useState("");
   const [listingsLoading, setListingsLoading] = useState(true);
   const [orders, setOrders] = useState([]);
-  const [cartItems, setCartItems] = useState(loadCartItems);
   const [profile, setProfile] = useState(() => toProfile(getStoredUser()));
+  const [cartItems, setCartItems] = useState(() => loadCartItems(getStoredUser()?.id));
   const [notifications, setNotifications] = useState([]);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(sessionStorage.getItem("kabsuhayan-token")));
   const [listingType, setListingType] = useState("all");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -66,7 +72,15 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const showSearch = ["/", "/app/home", "/app/marketplace"].includes(location.pathname);
   const unreadNotifications = notifications.filter((notification) => !notification.readAt).length;
-  const cartCount = cartItems.reduce((count, item) => count + Number(item.quantity || 1), 0);
+  const validCartItems = cartItems.filter((item) => {
+    const product = listings.find((listing) => String(listing.id) === String(item.productId));
+    return product
+      && product.moderationStatus === "approved"
+      && product.status === "available"
+      && String(product.sellerId) !== String(profile.id)
+      && Number(item.quantity) > 0;
+  });
+  const cartCount = validCartItems.reduce((count, item) => count + Number(item.quantity || 0), 0);
 
   useEffect(() => {
     if (!sessionStorage.getItem("kabsuhayan-token")) return;
@@ -94,6 +108,22 @@ export default function AppLayout() {
   }, [listings, profile.id]);
 
   useEffect(() => {
+    setCartItems(loadCartItems(profile.id));
+  }, [profile.id]);
+
+  useEffect(() => {
+    if (listingsLoading) return;
+    setCartItems((current) => current.filter((item) => {
+      const product = listings.find((listing) => String(listing.id) === String(item.productId));
+      return product
+        && product.moderationStatus === "approved"
+        && product.status === "available"
+        && String(product.sellerId) !== String(profile.id)
+        && Number(item.quantity) > 0;
+    }));
+  }, [listings, listingsLoading, profile.id]);
+
+  useEffect(() => {
     if (!isLoggedIn || !profile.id) {
       setOrders([]);
       setOrdersError("");
@@ -105,6 +135,30 @@ export default function AppLayout() {
         setOrdersError("");
       })
       .catch((error) => setOrdersError(error.message));
+  }, [isLoggedIn, profile.id]);
+
+  useEffect(() => {
+    if (!isLoggedIn || !profile.id) {
+      setUnreadMessages(0);
+      return undefined;
+    }
+
+    let active = true;
+    const refreshUnreadMessages = () => {
+      getMessages()
+        .then((items) => {
+          if (active) setUnreadMessages(items.filter((message) => String(message.recipientId) === String(profile.id) && !message.readAt).length);
+        })
+        .catch(() => {});
+    };
+    refreshUnreadMessages();
+    const timer = window.setInterval(refreshUnreadMessages, 10000);
+    window.addEventListener("kabsuhayan:messages", refreshUnreadMessages);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("kabsuhayan:messages", refreshUnreadMessages);
+    };
   }, [isLoggedIn, profile.id]);
 
   useEffect(() => {
@@ -121,9 +175,12 @@ export default function AppLayout() {
     };
     refreshNotifications();
     const timer = window.setInterval(refreshNotifications, 12000);
+    const handleNotificationChange = () => refreshNotifications();
+    window.addEventListener("kabsuhayan:notifications", handleNotificationChange);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener("kabsuhayan:notifications", handleNotificationChange);
     };
   }, [isLoggedIn, profile.id]);
 
@@ -135,13 +192,14 @@ export default function AppLayout() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("kabsuhayan-cart", JSON.stringify(cartItems));
+      localStorage.setItem(getCartStorageKey(profile.id), JSON.stringify(cartItems));
+      localStorage.removeItem("kabsuhayan-cart");
       localStorage.removeItem("kabsuhayan-demo-orders");
       localStorage.removeItem("kabsuhayan-demo-stock");
     } catch {
-      // The demo still works for this session when browser storage is unavailable.
+      // Cart persistence is optional when browser storage is unavailable.
     }
-  }, [cartItems]);
+  }, [cartItems, profile.id]);
 
   const markAllRead = async () => {
     try {
@@ -254,6 +312,10 @@ export default function AppLayout() {
     }
   };
   const deleteListing = async (id) => {
+    const listing = listings.find((item) => String(item.id) === String(id));
+    const listingName = listing?.title || "this listing";
+    if (!window.confirm(`Delete “${listingName}” from your listings?`)) return false;
+    if (!window.confirm(`Confirm deletion of “${listingName}”. This cannot be undone.`)) return false;
     try {
       await deleteProductRequest(id);
       setListings((current) => current.filter((listing) => listing.id !== id));
@@ -278,9 +340,11 @@ export default function AppLayout() {
     const quantity = existing ? existing.quantity : 0;
     if (quantity >= getStock(product)) return false;
 
-    setCartItems((current) => existing
-      ? current.map((item) => getCartKey(item) === key ? { ...item, quantity: item.quantity + 1 } : item)
-      : [{ productId: product.id, offerType, quantity: 1 }, ...current]);
+    setCartItems((current) => {
+      const currentItem = current.find((item) => getCartKey(item) === key);
+      if (currentItem) return current.map((item) => getCartKey(item) === key ? { ...item, quantity: Math.min(item.quantity + 1, getStock(product)) } : item);
+      return [{ productId: product.id, offerType, quantity: 1 }, ...current];
+    });
     return true;
   };
 
@@ -294,19 +358,20 @@ export default function AppLayout() {
     setCartItems((current) => current.map((entry) => getCartKey(entry) === key ? { ...entry, quantity } : entry));
   };
 
-  const checkoutCart = async (selectedKeys) => {
-    const selected = cartItems.filter((item) => selectedKeys.includes(getCartKey(item)));
+  const checkoutCart = async (selectedKeys, checkoutDetails = {}, itemsOverride = null) => {
+    const selected = itemsOverride || cartItems.filter((item) => selectedKeys.includes(getCartKey(item)));
     if (!selected.length) return { addedCount: 0, skippedCount: 0 };
     try {
-      const result = await createOrders(selected.map(({ productId, offerType, quantity }) => ({ productId, offerType, quantity })));
+      const result = await createOrders(selected.map(({ productId, offerType, quantity }) => ({ productId, offerType, quantity, ...(checkoutDetails[getCartKey({ productId, offerType })] || {}) })));
       const newOrders = result.orders || [];
       const orderedKeys = new Set(newOrders.map((order) => `${order.productId}:${order.offerType}`));
       setOrders((current) => [...newOrders, ...current]);
-      setCartItems((current) => current.filter((item) => !orderedKeys.has(getCartKey(item))));
+      if (!itemsOverride) setCartItems((current) => current.filter((item) => !orderedKeys.has(getCartKey(item))));
+      if (newOrders.length) window.dispatchEvent(new Event("kabsuhayan:notifications"));
       if (newOrders.length) {
         getProducts().then(setListings).catch((error) => setListingError(error.message));
       }
-      return { addedCount: newOrders.length, skippedCount: result.skipped?.length || 0 };
+      return { addedCount: newOrders.length, skippedCount: result.skipped?.length || 0, skipped: result.skipped || [] };
     } catch (error) {
       return { addedCount: 0, skippedCount: selected.length, error: error.message };
     }
@@ -316,7 +381,21 @@ export default function AppLayout() {
     try {
       const { order } = await updateOrderRequest(orderId, updates);
       setOrders((current) => current.map((item) => item.orderId === orderId ? order : item));
+      window.dispatchEvent(new Event("kabsuhayan:notifications"));
+      window.dispatchEvent(new Event("kabsuhayan:messages"));
       setOrdersError("");
+      return true;
+    } catch (error) {
+      setOrdersError(error.message);
+      return false;
+    }
+  };
+
+  const submitOrderReview = async (orderId, review) => {
+    try {
+      const result = await submitOrderReviewRequest(orderId, review);
+      setOrders((current) => current.map((item) => item.orderId === orderId ? result.order : item));
+      getProducts().then(setListings).catch((error) => setListingError(error.message));
       return true;
     } catch (error) {
       setOrdersError(error.message);
@@ -349,6 +428,7 @@ export default function AppLayout() {
     setCartQuantity,
     checkoutCart,
     updateOrder,
+    submitOrderReview,
     getStock,
     isLoggedIn,
     profile,
@@ -371,6 +451,7 @@ export default function AppLayout() {
           >
             <span className={`nav-icon nav-icon-${icon}`} aria-hidden="true"><NavIcon name={icon} /></span>
             <span>{label}</span>
+            {icon === "chat" && unreadMessages > 0 && <span className="nav-message-badge" aria-label={`${unreadMessages} unread messages`}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
           </NavLink>
         ))}
         {isLoggedIn && profile.role === "admin" && <Link className="nav-admin-link" to="/admin">Admin</Link>}
@@ -391,7 +472,7 @@ export default function AppLayout() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>
             {cartCount > 0 && <span className="cart-count-badge">{cartCount > 99 ? "99+" : cartCount}</span>}
           </Link>
-          {isLoggedIn && <button className="header-profile" type="button" aria-label="Open profile menu" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => { setNotificationsOpen(false); setProfileMenuOpen((open) => !open); }}>{profile.fullName?.[0]?.toUpperCase() || "A"}</button>}
+          {isLoggedIn && <button className="header-profile" type="button" aria-label={`Open profile menu${unreadNotifications ? `, ${unreadNotifications} unread notifications` : ""}`} aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => { setNotificationsOpen(false); setProfileMenuOpen((open) => !open); }}>{profile.fullName?.[0]?.toUpperCase() || "A"}{unreadNotifications > 0 && <span className="header-profile-badge" aria-hidden="true">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}</button>}
           {profileMenuOpen && <div className="profile-menu" role="menu">
             <strong>{profile.fullName || "Your account"}</strong>
             <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setNotificationsOpen(true); }}>Notifications{unreadNotifications > 0 && <span>{unreadNotifications}</span>}</button>
@@ -416,6 +497,7 @@ export default function AppLayout() {
           >
             <span className={`mobile-nav-icon mobile-nav-icon-${icon}`} aria-hidden="true"><NavIcon name={icon} /></span>
             <small>{label}</small>
+            {icon === "chat" && unreadMessages > 0 && <span className="nav-message-badge" aria-label={`${unreadMessages} unread messages`}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
           </NavLink>
         ))}
       </nav>

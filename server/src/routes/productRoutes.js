@@ -1,6 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
+const Order = require("../models/Order");
 const User = require("../models/User");
 const { optionalAuth, requireAuth } = require("../middleware/requireAuth");
 const createNotification = require("../utils/createNotification");
@@ -55,6 +56,21 @@ router.get("/:id", optionalAuth, async (req, res) => {
   }
 });
 
+// GET /api/products/:id/reviews — public ratings left after completed handovers.
+router.get("/:id/reviews", async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ message: "Invalid product ID" });
+  try {
+    const reviews = await Order.find({ productId: req.params.id, buyerRating: { $gte: 1 } })
+      .select("buyerName buyerRating buyerReview reviewedAt")
+      .sort({ reviewedAt: -1 })
+      .limit(50)
+      .lean();
+    return res.status(200).json(reviews);
+  } catch {
+    return res.status(500).json({ message: "Could not load item reviews." });
+  }
+});
+
 // POST /api/products — gumawa ng product
 router.post("/", requireAuth, async (req, res) => {
   try {
@@ -71,6 +87,7 @@ router.post("/", requireAuth, async (req, res) => {
       condition,
       imageUrl,
       meetupLocations,
+      availableMeetups,
     } = req.body;
 
     const product = await Product.create({
@@ -89,6 +106,7 @@ router.post("/", requireAuth, async (req, res) => {
       sellerId: String(req.user._id),
       moderationStatus: "pending",
       meetupLocations,
+      availableMeetups,
     });
 
     try {
@@ -201,6 +219,7 @@ router.patch("/:id", requireAuth, async (req, res) => {
       "condition",
       "imageUrl",
       "meetupLocations",
+      "availableMeetups",
       "status",
     ];
 

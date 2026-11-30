@@ -63,15 +63,21 @@ const productSchema = new mongoose.Schema(
       index: true,
     },
     moderationNote: { type: String, default: "", trim: true, maxlength: 500 },
+    ratingAverage: { type: Number, min: 0, default: 0 },
+    ratingCount: { type: Number, min: 0, default: 0 },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     reviewedAt: { type: Date, default: null },
     meetupLocations: {
       type: [mongoose.Schema.Types.Mixed],
       default: [],
     },
+    availableMeetups: {
+      type: [{ date: { type: String, required: true }, time: { type: String, required: true } }],
+      default: [],
+    },
     status: {
       type: String,
-      enum: ["available", "sold", "rented"],
+      enum: ["available", "reserved", "sold", "rented", "unavailable"],
       default: "available",
     },
   },

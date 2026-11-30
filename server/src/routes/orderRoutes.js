@@ -2,6 +2,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Order = require("../models/Order");
 const Product = require("../models/Product");
+const Message = require("../models/Message");
 const { requireAuth } = require("../middleware/requireAuth");
 const createNotification = require("../utils/createNotification");
 
@@ -81,11 +82,31 @@ router.post("/", async (req, res) => {
         continue;
       }
 
-      reservedProduct = await Product.findOneAndUpdate(
-        { _id: product._id, status: "available", stock: { $gte: quantity } },
-        { $inc: { stock: -quantity } },
-        { new: true }
-      );
+      if (offerType === "rent" && !Number.isInteger(item.rentalDays)) {
+        skipped.push({ productId, message: "Choose a rental duration in whole days." });
+        continue;
+      }
+      const meetup = (product.meetupLocations || []).find((location) => String(location._id || location.id || location.name) === String(item.meetupLocationId));
+      if (!meetup || !meetup.name || !Number.isFinite(Number(meetup.latitude)) || !Number.isFinite(Number(meetup.longitude))) {
+        skipped.push({ productId, message: "Choose one of this seller’s saved meetup locations." });
+        continue;
+      }
+      const meetupDate = new Date(item.meetupDate);
+      if (!Number.isFinite(meetupDate.getTime()) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.meetupTime || ""))) {
+        skipped.push({ productId, message: "Choose a valid meetup date and time." });
+        continue;
+      }
+      if (meetupDate < new Date(new Date().toDateString())) {
+        skipped.push({ productId, message: "Meetup date must be today or later." });
+        continue;
+      }
+      const validSellerSlot = (product.availableMeetups || []).some((slot) => slot.date === String(item.meetupDate).slice(0, 10) && slot.time === String(item.meetupTime));
+      if (!validSellerSlot) {
+        skipped.push({ productId, message: "Choose one of the seller’s available meetup dates and times." });
+        continue;
+      }
+
+      reservedProduct = await Product.findOne({ _id: product._id, status: "available", stock: { $gte: quantity } });
       if (!reservedProduct) {
         skipped.push({ productId, message: "There is not enough stock available." });
         continue;
@@ -105,18 +126,21 @@ router.post("/", async (req, res) => {
         offerType,
         transactionPrice: price,
         quantity,
-        paymentMethod: "Cash on delivery",
-        orderStatus: "To ship",
+        paymentMethod: "Cash on meet-up",
+        orderStatus: "Pending",
+        meetupLocation: meetup.name,
+        meetupCoordinates: { latitude: Number(meetup.latitude), longitude: Number(meetup.longitude) },
+        meetupDate,
+        meetupTime: String(item.meetupTime),
+        rentalDays: offerType === "rent" ? item.rentalDays : null,
+        returnDate: offerType === "rent" ? new Date(meetupDate.getTime() + item.rentalDays * 86400000) : null,
       });
       created.push(serialize(order));
       await Promise.all([
-        createNotification({ userId: req.user._id, type: "order_placed", title: "Order placed", message: `${product.title} was ordered with cash on delivery.`, link: "/app/orders" }),
-        createNotification({ userId: product.sellerId, type: "new_order", title: "New order", message: `${req.user.name} ordered ${product.title} with cash on delivery.`, link: "/app/orders" }),
+        createNotification({ userId: req.user._id, type: "order_placed", title: "Order placed", message: `${product.title} request sent. Waiting for seller confirmation.`, link: "/app/orders" }),
+        createNotification({ userId: product.sellerId, type: "new_order", title: "New order request", message: `${req.user.name} requested ${product.title} for ${meetup.name} on ${meetupDate.toLocaleDateString("en-PH")} at ${item.meetupTime}.`, link: "/app/orders" }),
       ]).catch(() => {});
     } catch (error) {
-      if (reservedProduct) {
-        await Product.updateOne({ _id: reservedProduct._id }, { $inc: { stock: quantity } }).catch(() => {});
-      }
       if (error.name === "ValidationError") {
         skipped.push({ productId, message: error.message });
       } else {
@@ -130,6 +154,41 @@ router.post("/", async (req, res) => {
 });
 
 // PATCH /api/orders/:id — buyer and seller have different status transitions.
+router.post("/:id/review", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid order ID." });
+  const rating = Number(req.body.rating);
+  const review = typeof req.body.review === "string" ? req.body.review.trim() : "";
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ message: "Choose a rating from 1 to 5 stars." });
+  if (review.length > 1000) return res.status(400).json({ message: "Reviews must be 1,000 characters or less." });
+
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: "Order not found." });
+    if (String(order.buyerId) !== String(req.user._id)) return res.status(403).json({ message: "Only the buyer can review this order." });
+    const isReceived = order.offerType === "rent"
+      ? order.orderStatus === "Completed"
+      : ["To review", "Completed"].includes(order.orderStatus);
+    if (!isReceived) return res.status(409).json({ message: "You can review this item after confirming that you received it." });
+    if (order.buyerRating) return res.status(409).json({ message: "You already reviewed this item." });
+
+    order.buyerRating = rating;
+    order.buyerReview = review;
+    order.reviewedAt = new Date();
+    await order.save();
+
+    const [summary] = await Order.aggregate([
+      { $match: { productId: order.productId, buyerRating: { $gte: 1 } } },
+      { $group: { _id: null, average: { $avg: "$buyerRating" }, count: { $sum: 1 } } },
+    ]);
+    const ratingAverage = Math.round((summary?.average || 0) * 10) / 10;
+    const ratingCount = summary?.count || 0;
+    await Product.updateOne({ _id: order.productId }, { $set: { ratingAverage, ratingCount } });
+    return res.status(200).json({ order: serialize(order), ratingAverage, ratingCount });
+  } catch {
+    return res.status(500).json({ message: "Could not submit your review." });
+  }
+});
+
 router.patch("/:id", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid order ID." });
 
@@ -142,42 +201,90 @@ router.patch("/:id", async (req, res) => {
     if (!isBuyer && !isSeller) return res.status(403).json({ message: "You cannot access this order." });
 
     const previousStatus = order.orderStatus;
-    const { orderStatus, meetupLocation, meetupPin } = req.body;
+    const { orderStatus, meetupDate, meetupTime } = req.body;
     if (orderStatus !== undefined) {
-      const allowed = (isSeller && order.orderStatus === "To ship" && orderStatus === "To receive")
-        || (isBuyer && order.orderStatus === "To receive" && orderStatus === "To review")
-        || (isBuyer && ["To receive", "To review"].includes(order.orderStatus) && orderStatus === "Returns")
-        || (isBuyer && order.orderStatus === "Returns" && orderStatus === "To review")
-        || (isSeller && order.orderStatus === "To review" && orderStatus === "Completed");
+      const allowed = (isSeller && order.orderStatus === "Pending" && ["Confirmed", "Cancelled"].includes(orderStatus))
+        || (isSeller && order.orderStatus === "Confirmed" && orderStatus === "Awaiting meet-up")
+        || (isSeller && order.orderStatus === "Awaiting meet-up" && order.offerType === "rent" && orderStatus === "Rental ongoing")
+        || (isSeller && order.orderStatus === "Awaiting return" && orderStatus === "Completed")
+        || (isBuyer && order.orderStatus === "Awaiting meet-up" && orderStatus === "To review")
+        || (isBuyer && order.orderStatus === "Rental ongoing" && orderStatus === "Awaiting return")
+        || (isBuyer && order.orderStatus === "Pending" && orderStatus === "Cancelled")
+        || (["To ship", "To receive", "To review", "Returns"].includes(order.orderStatus) && ((isSeller && orderStatus === "Completed") || (isBuyer && orderStatus === "To review")));
       if (!allowed) return res.status(409).json({ message: "That order status change is not allowed." });
 
+      if (orderStatus === "Confirmed") {
+        const product = order.offerType === "rent"
+          ? await Product.findOneAndUpdate({ _id: order.productId, status: "available", stock: { $gte: order.quantity } }, { $set: { status: "reserved" } }, { new: true })
+          : await Product.findOneAndUpdate({ _id: order.productId, status: "available", stock: { $gte: order.quantity } }, { $inc: { stock: -order.quantity } }, { new: true });
+        if (!product) return res.status(409).json({ message: "This item is no longer available in that quantity." });
+        if (order.offerType === "buy" && product.stock === 0) {
+          product.status = product.condition === "New" ? "unavailable" : "sold";
+          await product.save();
+        }
+      }
+      if (orderStatus === "Cancelled" && previousStatus === "Confirmed") {
+        const product = await Product.findById(order.productId);
+        if (product) {
+          product.stock += order.quantity;
+          product.status = "available";
+          await product.save();
+        }
+      }
+
       order.orderStatus = orderStatus;
-      if (orderStatus === "To receive") order.shippedAt = new Date();
-      if (orderStatus === "To review") order.receivedAt = new Date();
+      if (orderStatus === "Rental ongoing") order.sellerHandedOverAt = new Date();
+      if (orderStatus === "To review") { order.receivedAt = new Date(); order.buyerReceivedAt = new Date(); }
+      if (orderStatus === "Completed" && order.offerType === "rent") order.sellerReturnedAt = new Date();
+      if (orderStatus === "Rental ongoing") await Product.updateOne({ _id: order.productId, status: "reserved" }, { $set: { status: "rented" } });
+      if (orderStatus === "Completed" && order.offerType === "rent") await Product.updateOne({ _id: order.productId, status: { $in: ["rented", "reserved"] } }, { $set: { status: "available" } });
       if (orderStatus === "Completed") {
         order.paymentStatus = "Paid";
         order.completedAt = new Date();
       }
     }
 
-    if (meetupLocation !== undefined) order.meetupLocation = String(meetupLocation).trim().slice(0, 200);
-    if (meetupPin !== undefined) {
-      const x = Number(meetupPin?.x);
-      const y = Number(meetupPin?.y);
-      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) {
-        return res.status(400).json({ message: "Meetup pin coordinates must be between 0 and 100." });
-      }
-      order.meetupPin = { x, y };
+    if (meetupDate !== undefined || meetupTime !== undefined) {
+      if (!isSeller || !["Pending", "Confirmed"].includes(order.orderStatus)) return res.status(403).json({ message: "Only the seller may reschedule a pending or confirmed meetup." });
+      const date = new Date(meetupDate);
+      if (!Number.isFinite(date.getTime()) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(meetupTime || ""))) return res.status(400).json({ message: "Choose a valid meetup date and time." });
+      order.meetupDate = date;
+      order.meetupTime = meetupTime;
     }
 
     await order.save();
+    if (orderStatus === "Completed" && previousStatus !== "Completed" && isSeller) {
+      const thankYouBody = `Thank you for completing the transaction for ${order.title}! I appreciate it. Feel free to message me if you have any questions.`;
+      await Message.create({
+        senderId: order.sellerId,
+        senderName: order.sellerName,
+        recipientId: order.buyerId,
+        recipientName: order.buyerName,
+        productId: order.productId,
+        productTitle: order.title,
+        body: thankYouBody,
+      }).catch(() => {});
+      await createNotification({
+        userId: order.buyerId,
+        type: "new_message",
+        title: "Thank-you message from the seller",
+        message: `${order.sellerName} sent you a message about ${order.title}.`,
+        link: `/app/messages?with=${order.sellerId}&product=${order.productId}`,
+      }).catch(() => {});
+    }
     if (orderStatus && orderStatus !== previousStatus) {
       const events = {
-        Toreceive: {
+        Confirmed: {
           userId: order.buyerId,
-          type: "order_shipped",
-          title: "Order shipped",
-          message: `The seller marked ${order.title} as shipped.`,
+          type: "order_confirmed",
+          title: "Order confirmed",
+          message: `The seller confirmed ${order.title}. Meet-up: ${order.meetupLocation}.`,
+        },
+        "Awaiting meet-up": {
+          userId: order.buyerId,
+          type: "meetup_scheduled",
+          title: "Meet-up scheduled",
+          message: `Your meet-up for ${order.title} is scheduled at ${order.meetupLocation}.`,
         },
         Toreview: {
           userId: order.sellerId,
@@ -197,8 +304,11 @@ router.patch("/:id", async (req, res) => {
           title: "Order successful",
           message: `The seller confirmed ${order.title} and marked the cash-on-delivery payment as received.`,
         },
+        Cancelled: { userId: isBuyer ? order.sellerId : order.buyerId, type: "order_cancelled", title: "Order cancelled", message: `${order.title} order was cancelled.` },
+        "Rental ongoing": { userId: order.buyerId, type: "rental_started", title: "Rental started", message: `${order.title} has been handed over. Return by ${order.returnDate?.toLocaleDateString("en-PH") || "the agreed date"}.` },
+        "Awaiting return": { userId: order.sellerId, type: "rental_return", title: "Rental return due", message: `${order.buyerName} marked ${order.title} as ready for return.` },
       };
-      const event = events[orderStatus.replaceAll(" ", "")];
+      const event = events[orderStatus] || events[orderStatus.replaceAll(" ", "")];
       if (event) {
         await createNotification({ ...event, link: "/app/orders" }).catch(() => {});
       }
