@@ -53,16 +53,51 @@ function AuthPage({ mode, title, intro }) {
     }
   };
 
-  return <main className="auth-page"><div className="auth-top"><Brand /></div><section className="auth-panel"><p className="eyebrow">CvSU STUDENT ACCOUNT</p><h1>{title}</h1><p className="auth-intro">{intro}</p><form className="app-form" onSubmit={submit}>
-    {mode === "register" && <><label>Full name<input name="name" required minLength="2" maxLength="100" placeholder="Your full name" /></label><label>Student number<input name="studentNumber" required placeholder="e.g. 202412345" /></label></>}
-    {mode === "verify" ? <label>Verification code<input inputMode="numeric" required placeholder="Enter the code from your email" /></label> : <label>CvSU email<input name="email" type="email" required placeholder="name@cvsu.edu.ph" /></label>}
-    {!['verify', 'forgot'].includes(mode) && <label>Password<input name="password" type="password" required minLength="8" placeholder="At least 8 characters" /></label>}
-    {mode === "register" && <label>Confirm password<input name="confirmPassword" type="password" required minLength="8" placeholder="Enter your password again" /></label>}
-    {mode === "login" && <div className="form-inline"><label><input type="checkbox" /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>}
-    <button className="button button-primary form-button" disabled={submitting}>{submitting ? "Please wait…" : mode === "login" ? "Log in" : mode === "register" ? "Create account" : mode === "verify" ? "Verify email" : "Send reset link"}</button>
-  </form>{notice && <p className="form-notice" role="alert">{notice}</p>}
-  <p className="auth-switch">{mode === "login" ? "New here?" : "Already have an account?"} <Link to={mode === "login" ? `/register?next=${encodeURIComponent(next)}` : `/login?next=${encodeURIComponent(next)}`}>{mode === "login" ? "Create an account" : "Log in"}</Link></p>
-  </section><p className="auth-footer">Your account can buy, sell, and rent items.</p></main>;
+  return (
+    <main className={`auth-page auth-page-${mode}`}>
+      <div className="auth-layout">
+        <aside className="auth-campus-panel">
+          <Brand />
+          <div className="auth-campus-copy">
+            <p className="auth-campus-kicker">CvSU Indang Main Campus</p>
+            <h2>A little easier<br />on campus.</h2>
+            <p>Find, sell, and rent with fellow students.</p>
+          </div>
+          <div className="auth-campus-bottom">
+            <span>CVSU · INDANG</span>
+            <span>STUDENT MARKETPLACE</span>
+          </div>
+        </aside>
+
+        <section className="auth-panel">
+          <p className="eyebrow">CvSU STUDENT ACCOUNT</p>
+          <h1>{title}</h1>
+          <p className="auth-intro">{intro}</p>
+          <form className="app-form" onSubmit={submit}>
+            {mode === "register" && <>
+              <label>Full name<input name="name" required minLength="2" maxLength="100" placeholder="Your full name" /></label>
+              <label>Student number<input name="studentNumber" required placeholder="e.g. 202412345" /></label>
+            </>}
+            {mode === "verify"
+              ? <label>Verification code<input inputMode="numeric" required placeholder="Enter the code from your email" /></label>
+              : <label>CvSU email<input name="email" type="email" required placeholder="name@cvsu.edu.ph" /></label>}
+            {!["verify", "forgot"].includes(mode) && <label>Password<input name="password" type="password" required minLength="8" placeholder="At least 8 characters" /></label>}
+            {mode === "register" && <label>Confirm password<input name="confirmPassword" type="password" required minLength="8" placeholder="Enter your password again" /></label>}
+            {mode === "login" && <div className="form-inline"><label><input type="checkbox" /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>}
+            <button className="button button-primary form-button" disabled={submitting}>{submitting ? "Please wait…" : mode === "login" ? "Log in" : mode === "register" ? "Create account" : mode === "verify" ? "Verify email" : "Send reset link"}</button>
+          </form>
+          {notice && <p className="form-notice" role="alert">{notice}</p>}
+          <p className="auth-switch">
+            {mode === "login" ? "New here?" : "Already have an account?"}{" "}
+            <Link to={mode === "login" ? `/register?next=${encodeURIComponent(next)}` : `/login?next=${encodeURIComponent(next)}`}>
+              {mode === "login" ? "Create an account" : "Log in"}
+            </Link>
+          </p>
+          <p className="auth-footer">Your account can buy, sell, and rent items.</p>
+        </section>
+      </div>
+    </main>
+  );
 }
 
 export function LoginPage() { return <AuthPage mode="login" title="Welcome back" intro="Log in with your CvSU student account." />; }

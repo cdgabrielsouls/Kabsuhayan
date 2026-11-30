@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import { Brand } from "./PublicPages";
 import "./LandingPage.css";
@@ -6,80 +5,62 @@ import "./LandingPage.css";
 export default function LandingPage() {
   return (
     <div className="landing-page">
-      <nav className="landing-nav">
-        <Brand />
-
-        <div className="landing-nav-links">
-          <Link to="/login">Log In</Link>
-        
-        </div>
-      </nav>
-
-      <main className="landing-hero">
-        <div className="landing-content">
-          <p className="landing-tag">YOUR CAMPUS MARKETPLACE</p>
-
-          <h1>
-            Buy, Sell, and Connect
-            <span> with Your CvSU Community.</span>
-          </h1>
-
-          <p className="landing-description">
-            Discover affordable finds, sell items you no longer need,
-            and connect with fellow CvSU students through KabsuHayan.
-          </p>
-
-          <div className="landing-buttons">
-            <Link to="/app/marketplace" className="landing-primary">
-              Explore Marketplace →
-            </Link>
-
-           
+      <div className="landing-shell">
+        <nav className="landing-nav" aria-label="Main navigation">
+          <Brand />
+          <div className="landing-nav-actions">
+            <Link to="/login">Log in</Link>
+            <Link to="/register" className="landing-signup">Create account</Link>
           </div>
+        </nav>
 
-          <p className="landing-note">
-            Made for students, by students.
-          </p>
-        </div>
-
-        <div className="landing-visual">
-          <div className="landing-circle">
-            <span>🛍️</span>
-          </div>
-
-          <div className="landing-floating-card">
-            <span>💚</span>
-            <div>
-              <strong>Shop Local</strong>
-              <p>Support fellow students</p>
+        <main className="landing-hero">
+          <section className="landing-copy" aria-labelledby="landing-title">
+            <p className="landing-eyebrow">
+              <span aria-hidden="true" />
+              CvSU Indang Main Campus
+            </p>
+            <h1 id="landing-title">
+              A marketplace for
+              <span> campus life.</span>
+            </h1>
+            <p className="landing-description">
+              Find books, uniforms, and school essentials from fellow CvSU Indang
+              students. Buy, sell, or rent what you need.
+            </p>
+            <div className="landing-actions">
+              <Link to="/app/marketplace" className="landing-primary">
+                Browse items
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M4 10h11M10 5l5 5-5 5" />
+                </svg>
+              </Link>
+              <Link to="/register" className="landing-secondary">Create an account</Link>
             </div>
-          </div>
-        </div>
-      </main>
+            <p className="landing-note">For students at CvSU Indang.</p>
+          </section>
 
-      <section className="landing-features">
-        <div>
-          <span>🔍</span>
-          <h3>Discover</h3>
-          <p>Find items that fit your needs and budget.</p>
-        </div>
+          <aside className="landing-poster" aria-label="KabsuHayan campus marketplace">
+            <div className="landing-poster-top">
+              <span>KABSUHAYAN</span>
+              <span>CVSU · INDANG</span>
+            </div>
+            <div className="landing-poster-center">
+              <span className="landing-poster-mark" aria-hidden="true">K</span>
+              <span className="landing-poster-index">01</span>
+            </div>
+            <div className="landing-poster-bottom">
+              <span>INDANG MAIN CAMPUS</span>
+              <strong>BUY <i /> SELL <i /> RENT</strong>
+            </div>
+          </aside>
+        </main>
 
-        <div>
-          <span>🛒</span>
-          <h3>Buy & Sell</h3>
-          <p>Give items a new home within the campus community.</p>
-        </div>
-
-        <div>
-          <span>💬</span>
-          <h3>Connect</h3>
-          <p>Chat and arrange meetups with fellow students.</p>
-        </div>
-      </section>
-
-      <footer className="landing-footer">
-        © 2026 KabsuHayan. A marketplace for the CvSU community.
-      </footer>
+        <footer className="landing-footer">
+          <span>© 2026 KabsuHayan · CvSU Indang Main Campus</span>
+          <span>Campus marketplace</span>
+        </footer>
+      </div>
     </div>
   );
 }

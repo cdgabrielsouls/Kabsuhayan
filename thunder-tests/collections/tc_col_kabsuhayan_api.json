@@ -1,0 +1,737 @@
+{
+  "_id": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+  "colName": "Kabsuhayan API",
+  "created": "2026-11-30T00:00:00.000Z",
+  "sortNum": 10000,
+  "folders": [
+    {
+      "_id": "f1000000-0000-4000-8000-000000000001",
+      "containerId": "",
+      "name": "System",
+      "sortNum": 10000,
+      "created": "2026-11-30T00:00:00.000Z"
+    },
+    {
+      "_id": "f1000000-0000-4000-8000-000000000002",
+      "containerId": "",
+      "name": "Authentication",
+      "sortNum": 20000,
+      "created": "2026-11-30T00:00:00.000Z"
+    },
+    {
+      "_id": "f1000000-0000-4000-8000-000000000003",
+      "containerId": "",
+      "name": "Users and Profiles",
+      "sortNum": 30000,
+      "created": "2026-11-30T00:00:00.000Z"
+    },
+    {
+      "_id": "f1000000-0000-4000-8000-000000000004",
+      "containerId": "",
+      "name": "Products",
+      "sortNum": 40000,
+      "created": "2026-11-30T00:00:00.000Z"
+    },
+    {
+      "_id": "f1000000-0000-4000-8000-000000000005",
+      "containerId": "",
+      "name": "Messages",
+      "sortNum": 50000,
+      "created": "2026-11-30T00:00:00.000Z"
+    },
+    {
+      "_id": "f1000000-0000-4000-8000-000000000006",
+      "containerId": "",
+      "name": "Notifications",
+      "sortNum": 60000,
+      "created": "2026-11-30T00:00:00.000Z"
+    },
+    {
+      "_id": "f1000000-0000-4000-8000-000000000007",
+      "containerId": "",
+      "name": "Orders",
+      "sortNum": 70000,
+      "created": "2026-11-30T00:00:00.000Z"
+    },
+    {
+      "_id": "f1000000-0000-4000-8000-000000000008",
+      "containerId": "",
+      "name": "Reports",
+      "sortNum": 80000,
+      "created": "2026-11-30T00:00:00.000Z"
+    },
+    {
+      "_id": "f1000000-0000-4000-8000-000000000009",
+      "containerId": "",
+      "name": "Admin",
+      "sortNum": 90000,
+      "created": "2026-11-30T00:00:00.000Z"
+    }
+  ],
+  "requests": [
+    {
+      "_id": "a1000000-0000-4000-8000-000000000001",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000001",
+      "name": "Health check",
+      "url": "{{apiUrl}}/health",
+      "method": "GET",
+      "sortNum": 10000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000002",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000002",
+      "name": "Register account",
+      "url": "{{apiUrl}}/auth/register",
+      "method": "POST",
+      "sortNum": 20000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"name\": \"{{userName}}\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\",\n  \"studentNumber\": \"{{studentNumber}}\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000003",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000002",
+      "name": "Log in",
+      "url": "{{apiUrl}}/auth/login",
+      "method": "POST",
+      "sortNum": 30000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000004",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000003",
+      "name": "Get current profile",
+      "url": "{{apiUrl}}/auth/me",
+      "method": "GET",
+      "sortNum": 40000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000005",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000003",
+      "name": "Update current profile name",
+      "url": "{{apiUrl}}/auth/me",
+      "method": "PATCH",
+      "sortNum": 50000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"name\": \"{{userName}}\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000006",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000004",
+      "name": "List products",
+      "url": "{{apiUrl}}/products",
+      "method": "GET",
+      "sortNum": 60000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000007",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000004",
+      "name": "Get product by ID",
+      "url": "{{apiUrl}}/products/{{productId}}",
+      "method": "GET",
+      "sortNum": 70000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000008",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000004",
+      "name": "Create product",
+      "url": "{{apiUrl}}/products",
+      "method": "POST",
+      "sortNum": 80000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"title\": \"Test listing\",\n  \"description\": \"Temporary listing created through the Kabsuhayan API test collection.\",\n  \"price\": 100,\n  \"type\": \"sale\",\n  \"availableFor\": [\"buy\"],\n  \"salePrice\": 100,\n  \"stock\": 1,\n  \"category\": \"School Supplies\",\n  \"condition\": \"Good\",\n  \"imageUrl\": \"\",\n  \"meetupLocations\": []\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000009",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000004",
+      "name": "Update product",
+      "url": "{{apiUrl}}/products/{{productId}}",
+      "method": "PATCH",
+      "sortNum": 90000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"title\": \"Updated test listing\",\n  \"description\": \"Updated through the Kabsuhayan API test collection.\",\n  \"price\": 100,\n  \"category\": \"School Supplies\",\n  \"condition\": \"Good\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000010",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000004",
+      "name": "Mark product as sold",
+      "url": "{{apiUrl}}/products/{{productId}}/sold",
+      "method": "PATCH",
+      "sortNum": 100000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000011",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000004",
+      "name": "Delete product",
+      "url": "{{apiUrl}}/products/{{productId}}",
+      "method": "DELETE",
+      "sortNum": 110000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000012",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000005",
+      "name": "List my messages",
+      "url": "{{apiUrl}}/messages",
+      "method": "GET",
+      "sortNum": 120000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000013",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000005",
+      "name": "Get message thread",
+      "url": "{{apiUrl}}/messages/thread?with={{otherUserId}}&product={{productId}}",
+      "method": "GET",
+      "sortNum": 130000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000014",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000005",
+      "name": "Send message",
+      "url": "{{apiUrl}}/messages",
+      "method": "POST",
+      "sortNum": 140000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"recipientId\": \"{{otherUserId}}\",\n  \"productId\": \"{{productId}}\",\n  \"body\": \"Hello, is this listing still available?\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000015",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000006",
+      "name": "List notifications",
+      "url": "{{apiUrl}}/notifications",
+      "method": "GET",
+      "sortNum": 150000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000016",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000006",
+      "name": "Mark all notifications as read",
+      "url": "{{apiUrl}}/notifications/read-all",
+      "method": "PATCH",
+      "sortNum": 160000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000017",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000006",
+      "name": "Mark notification as read",
+      "url": "{{apiUrl}}/notifications/{{notificationId}}/read",
+      "method": "PATCH",
+      "sortNum": 170000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000018",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000007",
+      "name": "List my orders",
+      "url": "{{apiUrl}}/orders",
+      "method": "GET",
+      "sortNum": 180000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000019",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000007",
+      "name": "Create cash-on-delivery order",
+      "url": "{{apiUrl}}/orders",
+      "method": "POST",
+      "sortNum": 190000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"offerType\": \"buy\",\n      \"quantity\": 1\n    }\n  ]\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000020",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000007",
+      "name": "Update order",
+      "url": "{{apiUrl}}/orders/{{orderId}}",
+      "method": "PATCH",
+      "sortNum": 200000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"orderStatus\": \"To receive\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000021",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000008",
+      "name": "Report product",
+      "url": "{{apiUrl}}/reports",
+      "method": "POST",
+      "sortNum": 210000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{userToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"reason\": \"Other\",\n  \"details\": \"Test report; remove or resolve it in the admin requests.\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000022",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000009",
+      "name": "Get admin summary",
+      "url": "{{apiUrl}}/admin/summary",
+      "method": "GET",
+      "sortNum": 220000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{adminToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000023",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000009",
+      "name": "List listings for review",
+      "url": "{{apiUrl}}/admin/listings?status=pending",
+      "method": "GET",
+      "sortNum": 230000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{adminToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000024",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000009",
+      "name": "Review listing",
+      "url": "{{apiUrl}}/admin/listings/{{productId}}/review",
+      "method": "PATCH",
+      "sortNum": 240000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{adminToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"moderationStatus\": \"approved\",\n  \"moderationNote\": \"\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000025",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000009",
+      "name": "List users",
+      "url": "{{apiUrl}}/admin/users",
+      "method": "GET",
+      "sortNum": 250000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{adminToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000026",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000009",
+      "name": "Update user status",
+      "url": "{{apiUrl}}/admin/users/{{targetUserId}}/status",
+      "method": "PATCH",
+      "sortNum": 260000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{adminToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"status\": \"active\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000027",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000009",
+      "name": "Update user role",
+      "url": "{{apiUrl}}/admin/users/{{targetUserId}}/role",
+      "method": "PATCH",
+      "sortNum": 270000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{adminToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"role\": \"user\"\n}",
+        "form": []
+      },
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000028",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000009",
+      "name": "Delete user",
+      "url": "{{apiUrl}}/admin/users/{{targetUserId}}",
+      "method": "DELETE",
+      "sortNum": 280000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{adminToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000029",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000009",
+      "name": "List reports",
+      "url": "{{apiUrl}}/admin/reports?status=open",
+      "method": "GET",
+      "sortNum": 290000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{adminToken}}"
+        }
+      ],
+      "params": [],
+      "tests": []
+    },
+    {
+      "_id": "a1000000-0000-4000-8000-000000000030",
+      "colId": "c07c38f4-4a2d-4c3a-98b2-68b5af291a77",
+      "containerId": "f1000000-0000-4000-8000-000000000009",
+      "name": "Update report",
+      "url": "{{apiUrl}}/admin/reports/{{reportId}}",
+      "method": "PATCH",
+      "sortNum": 300000,
+      "created": "2026-11-30T00:00:00.000Z",
+      "modified": "2026-11-30T00:00:00.000Z",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{adminToken}}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "params": [],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"status\": \"resolved\",\n  \"adminNote\": \"Reviewed through the API test collection.\"\n}",
+        "form": []
+      },
+      "tests": []
+    }
+  ]
+}
