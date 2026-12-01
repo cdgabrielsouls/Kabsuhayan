@@ -25,7 +25,7 @@ export function ProfilePage() {
 }
 
 export function MyListingsPage() {
-  const { myListings, updateListing, deleteListing, listingError } = useOutletContext();
+  const { myListings, updateListing, deleteListing, listingError, confirmAction } = useOutletContext();
   const [editing, setEditing] = useState(null);
   const saveEdit = (values) => {
     updateListing(editing.id, values);
@@ -34,7 +34,7 @@ export function MyListingsPage() {
   return <section className="profile-page"><p className="eyebrow">YOUR ACCOUNT</p><h1>My listings</h1><p className="page-intro">Manage the items you have posted for sale or rent.</p><ProfileTabs active="listings" />
     {listingError && <p className="form-notice" role="alert">{listingError}</p>}
     {editing && <ProductForm key={editing.id} initialValues={editing} onSubmit={saveEdit} onCancel={() => setEditing(null)} />}
-    {myListings.length ? <div className="product-grid">{myListings.map((item) => <div key={item.id}><ProductCard product={item} showFavorite={false} />{item.moderationStatus !== "approved" && <p className={`listing-review-status ${item.moderationStatus === "rejected" ? "rejected" : "pending"}`}>{item.moderationStatus === "rejected" ? `Rejected${item.moderationNote ? `: ${item.moderationNote}` : ". Edit and resubmit for review."}` : "Pending admin approval. Only you can see this listing."}</p>}<div className="listing-manage"><label>Status<select value={item.status || "available"} onChange={(event) => updateListing(item.id, { status: event.target.value })}><option value="available">Available</option><option value="sold">Sold</option><option value="rented">Rented</option></select></label>{item.moderationStatus === "approved" && item.status !== "sold" && item.status !== "rented" && <button type="button" className="mark-sold" onClick={() => { if (window.confirm("Mark this listing as sold?")) updateListing(item.id, { status: "sold" }); }}>Mark as sold</button>}<button type="button" onClick={() => { setEditing(item); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button><button type="button" className="danger-link" onClick={() => deleteListing(item.id)}>Delete</button></div></div>)}</div> : !editing && <div className="empty-state"><h2>No listings yet</h2><p>When you post an item, you’ll be able to manage it here.</p><Link className="button button-primary" to="/app/profile/new">Post an item</Link></div>}
+    {myListings.length ? <div className="product-grid">{myListings.map((item) => <div key={item.id}><ProductCard product={item} showFavorite={false} />{item.moderationStatus !== "approved" && <p className={`listing-review-status ${item.moderationStatus === "rejected" ? "rejected" : "pending"}`}>{item.moderationStatus === "rejected" ? `Rejected${item.moderationNote ? `: ${item.moderationNote}` : ". Edit and resubmit for review."}` : "Pending admin approval. Only you can see this listing."}</p>}<div className="listing-manage"><label>Status<select value={item.status || "available"} onChange={(event) => updateListing(item.id, { status: event.target.value })}><option value="available">Available</option><option value="sold">Sold</option><option value="rented">Rented</option></select></label>{item.moderationStatus === "approved" && item.status !== "sold" && item.status !== "rented" && <button type="button" className="mark-sold" onClick={async () => { if (await confirmAction({ title: "Mark listing as sold?", message: `Mark “${item.title}” as sold? Buyers will no longer be able to order it.`, confirmText: "Mark as sold" })) updateListing(item.id, { status: "sold" }); }}>Mark as sold</button>}<button type="button" onClick={() => { setEditing(item); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button><button type="button" className="danger-link" onClick={() => deleteListing(item.id)}>Delete</button></div></div>)}</div> : !editing && <div className="empty-state"><h2>No listings yet</h2><p>When you post an item, you’ll be able to manage it here.</p><Link className="button button-primary" to="/app/profile/new">Post an item</Link></div>}
   </section>;
 }
 
@@ -93,7 +93,7 @@ export function NewListingPage() {
 
 
 export function SettingsPage() {
-  const { profile, saveProfile, logout } = useOutletContext();
+  const { profile, saveProfile, logout, confirmAction } = useOutletContext();
   const [fullName, setFullName] = useState(profile.fullName);
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState("");
@@ -114,10 +114,8 @@ export function SettingsPage() {
     }
   };
 
-  const handleLogout = () => {
-    const confirmed = window.confirm("Are you sure you want to log out?");
-
-    if (confirmed) {
+  const handleLogout = async () => {
+    if (await confirmAction({ title: "Log out?", message: "Are you sure you want to log out of KabsuHayan?", confirmText: "Log out" })) {
       logout();
     }
   };

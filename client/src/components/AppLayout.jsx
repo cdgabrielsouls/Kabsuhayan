@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { MdOutlineSwipe } from "react-icons/md";
 import { AuthDialog, Brand } from "../pages/public/PublicPages";
+import ConfirmDialog from "./ConfirmDialog";
 import { getListingStock } from "../data/productUtils";
 import { clearAuthSession, createOrders, createProduct, deleteProduct as deleteProductRequest, getCurrentUser, getMessages, getNotifications, getOrders, getProducts, getStoredUser, markAllNotificationsRead, markNotificationRead, submitOrderReview as submitOrderReviewRequest, updateCurrentUser, updateOrder as updateOrderRequest, updateProduct, markProductAsSold } from "../services/api";
 
@@ -68,6 +69,7 @@ export default function AppLayout() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [authDialog, setAuthDialog] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
   const showSearch = ["/", "/app/home", "/app/marketplace"].includes(location.pathname);
@@ -81,6 +83,13 @@ export default function AppLayout() {
       && Number(item.quantity) > 0;
   });
   const cartCount = validCartItems.reduce((count, item) => count + Number(item.quantity || 0), 0);
+
+  const askConfirmation = (options) => new Promise((resolve) => setConfirmation({ ...options, resolve }));
+  const resolveConfirmation = (confirmed) => {
+    const resolve = confirmation?.resolve;
+    setConfirmation(null);
+    resolve?.(confirmed);
+  };
 
   useEffect(() => {
     if (!sessionStorage.getItem("kabsuhayan-token")) return;
@@ -314,8 +323,8 @@ export default function AppLayout() {
   const deleteListing = async (id) => {
     const listing = listings.find((item) => String(item.id) === String(id));
     const listingName = listing?.title || "this listing";
-    if (!window.confirm(`Delete “${listingName}” from your listings?`)) return false;
-    if (!window.confirm(`Confirm deletion of “${listingName}”. This cannot be undone.`)) return false;
+    if (!await askConfirmation({ title: "Delete listing?", message: `Delete “${listingName}” from your listings?`, confirmText: "Continue", danger: true })) return false;
+    if (!await askConfirmation({ title: "Confirm deletion", message: `Delete “${listingName}”? This cannot be undone.`, confirmText: "Delete listing", danger: true })) return false;
     try {
       await deleteProductRequest(id);
       setListings((current) => current.filter((listing) => listing.id !== id));
@@ -429,6 +438,7 @@ export default function AppLayout() {
     checkoutCart,
     updateOrder,
     submitOrderReview,
+    confirmAction: askConfirmation,
     getStock,
     isLoggedIn,
     profile,
@@ -477,7 +487,7 @@ export default function AppLayout() {
             <strong>{profile.fullName || "Your account"}</strong>
             <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setNotificationsOpen(true); }}>Notifications{unreadNotifications > 0 && <span>{unreadNotifications}</span>}</button>
             <Link role="menuitem" to="/app/profile/settings" onClick={() => setProfileMenuOpen(false)}>Settings</Link>
-            <button type="button" role="menuitem" className="profile-menu-logout" onClick={() => { if (window.confirm("Log out of KabsuHayan?")) logout(); }}>Log out</button>
+            <button type="button" role="menuitem" className="profile-menu-logout" onClick={async () => { if (await askConfirmation({ title: "Log out?", message: "Are you sure you want to log out of KabsuHayan?", confirmText: "Log out" })) logout(); }}>Log out</button>
           </div>}
           {notificationsOpen && <div className="notification-popover"><div className="notification-heading"><strong>Notifications</strong><button type="button" onClick={markAllRead} disabled={!unreadNotifications}>Mark all read</button></div>{notifications.length ? notifications.map((notification) => <article className={`notification-item ${notification.readAt ? "read" : "unread"}`} key={notification._id} role="button" tabIndex={0} onClick={() => openNotification(notification)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") openNotification(notification); }}><b>{notification.title}</b><p>{notification.message}</p><small>{new Date(notification.createdAt).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })}</small></article>) : <p>You’re all caught up.</p>}</div>}
         </div>
@@ -486,6 +496,8 @@ export default function AppLayout() {
       <main className="app-content">
         <Outlet context={pageContext} />
       </main>
+
+      <ConfirmDialog open={Boolean(confirmation)} title={confirmation?.title} message={confirmation?.message} confirmText={confirmation?.confirmText} cancelText={confirmation?.cancelText} danger={confirmation?.danger} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)} />
 
       <nav className="mobile-nav" aria-label="Main navigation">
         {navigation.map(([to, label, icon]) => (

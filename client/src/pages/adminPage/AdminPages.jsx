@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Brand } from "../public/PublicPages";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { deleteAdminUser, getAdminListings, getAdminReports, getAdminSummary, getAdminUsers, getNotifications, reviewAdminListing, reviewAdminReport, updateAdminUserRole, updateAdminUserStatus } from "../../services/api";
 
 const tabs = [
@@ -136,6 +137,7 @@ function AdminStudents() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
+  const [confirmingUser, setConfirmingUser] = useState(null);
 
   const loadUsers = () => {
     setLoading(true);
@@ -154,7 +156,6 @@ function AdminStudents() {
   };
 
   const removeUser = async (user) => {
-    if (!window.confirm(`Delete the account for ${user.name}? This cannot be undone.`)) return;
     setBusyId(user.id);
     setError("");
     try {
@@ -170,7 +171,7 @@ function AdminStudents() {
     return matchesStatus && matchesSearch;
   });
 
-  return <section className="admin-panel">
+  return <><section className="admin-panel">
     <div className="admin-panel-heading"><div><h2>Student accounts</h2><p>Search accounts and manage access.</p></div><button type="button" className="admin-refresh-button" onClick={loadUsers}>Refresh</button></div>
     <div className="admin-table-tools"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email, or student number" aria-label="Search student accounts" /><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter accounts by status"><option value="all">All statuses</option><option value="active">Active</option><option value="disabled">Disabled</option></select><span>{filtered.length} accounts</span></div>
     {error && <p className="form-notice" role="alert">{error}</p>}
@@ -178,9 +179,9 @@ function AdminStudents() {
       <td><strong>{user.name}</strong><small>{user.email}</small></td><td>{user.studentNumber || "—"}</td>
       <td><select disabled={busyId === user.id} value={user.role} onChange={(event) => updateUser(user, "role", event.target.value)} aria-label={`Role for ${user.name}`}><option value="user">Student</option><option value="admin">Admin</option></select></td>
       <td><span className={`admin-account-status ${user.status}`}>{user.status}</span></td><td>{new Date(user.createdAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" })}</td>
-      <td><div className="admin-row-actions"><button type="button" disabled={busyId === user.id} onClick={() => updateUser(user, "status", user.status === "active" ? "disabled" : "active")}>{user.status === "active" ? "Disable" : "Activate"}</button><button type="button" className="danger" disabled={busyId === user.id} onClick={() => removeUser(user)}>Delete</button></div></td>
+      <td><div className="admin-row-actions"><button type="button" disabled={busyId === user.id} onClick={() => updateUser(user, "status", user.status === "active" ? "disabled" : "active")}>{user.status === "active" ? "Disable" : "Activate"}</button><button type="button" className="danger" disabled={busyId === user.id} onClick={() => setConfirmingUser(user)}>Delete</button></div></td>
     </tr>)}</tbody></table></div>}
-  </section>;
+  </section><ConfirmDialog open={Boolean(confirmingUser)} title="Delete student account?" message={`Delete the account for ${confirmingUser?.name || "this student"}? This cannot be undone.`} confirmText="Delete account" danger onCancel={() => setConfirmingUser(null)} onConfirm={() => { const user = confirmingUser; setConfirmingUser(null); if (user) removeUser(user); }} /></>;
 }
 
 function AdminReports() {

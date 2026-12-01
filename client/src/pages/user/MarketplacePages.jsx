@@ -222,7 +222,7 @@ export function CartPage({ directCheckout = false }) {
 }
 
 export function OrdersPage() {
-  const { orders, ordersError, updateOrder, submitOrderReview, profile } = useOutletContext();
+  const { orders, ordersError, updateOrder, submitOrderReview, profile, confirmAction } = useOutletContext();
   const [view, setView] = useState("purchases");
   const [activeTab, setActiveTab] = useState("All");
   const [showDetails, setShowDetails] = useState({});
@@ -284,7 +284,7 @@ export function OrdersPage() {
             {isSeller && order.orderStatus === "Awaiting return" && <div className="transaction-complete-row"><button className="button button-primary" type="button" onClick={() => updateOrder(order.orderId, { orderStatus: "Completed" })}>Confirm return &amp; inspection</button></div>}
             {!isSeller && order.orderStatus === "To review" && <div className="transaction-complete-row"><span className="field-hint">Waiting for seller to confirm handover and payment.</span></div>}
             {!isSeller && order.orderStatus === "To review" && <div className="transaction-complete-row"><button className="button button-secondary" type="button" onClick={() => updateOrder(order.orderId, { orderStatus: "Returns" })}>Request a return</button></div>}
-            {isSeller && order.orderStatus === "To review" && <div className="transaction-complete-row"><button className="button button-primary" type="button" onClick={() => { if (window.confirm("Confirm the item handover and cash payment?")) updateOrder(order.orderId, { orderStatus: "Completed" }); }}>Confirm handover &amp; payment</button></div>}
+            {isSeller && order.orderStatus === "To review" && <div className="transaction-complete-row"><button className="button button-primary" type="button" onClick={async () => { if (await confirmAction({ title: "Confirm transaction completion?", message: "Confirm that the item was handed over and cash payment was received?", confirmText: "Complete transaction" })) updateOrder(order.orderId, { orderStatus: "Completed" }); }}>Confirm handover &amp; payment</button></div>}
             {order.orderStatus === "Returns" && !isSeller && <div className="transaction-complete-row"><span className="field-hint">Return requested</span><button className="button button-secondary" type="button" onClick={() => updateOrder(order.orderId, { orderStatus: "To review" })}>Cancel return</button></div>}
             {order.orderStatus === "Returns" && isSeller && <p className="field-hint">The buyer requested a return.</p>}
             {order.orderStatus === "Completed" && <p className="transaction-complete-note">Successful · Cash on delivery received · {new Date(order.completedAt || order.createdAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" })}</p>}
@@ -310,7 +310,7 @@ export function OrdersPage() {
 
 export function ProductDetailsPage() {
   const { id } = useParams();
-  const { favorites, toggleFavorite, listings, requireLogin, addToCart, getStock, profile, updateListing, markListingAsSold } = useOutletContext();
+  const { favorites, toggleFavorite, listings, requireLogin, addToCart, getStock, profile, updateListing, markListingAsSold, confirmAction } = useOutletContext();
   const [notice, setNotice] = useState("");
   const [reviews, setReviews] = useState([]);
   const [reportOpen, setReportOpen] = useState(false);
@@ -404,7 +404,7 @@ export function ProductDetailsPage() {
         product.status === "sold"
       }
       onClick={async () => {
-        if (window.confirm("Mark this listing as sold?")) {
+        if (await confirmAction({ title: "Mark listing as sold?", message: `Mark “${product.title}” as sold? Buyers will no longer be able to order it.`, confirmText: "Mark as sold" })) {
           try {
             const saved = await markListingAsSold(product.id);
 
