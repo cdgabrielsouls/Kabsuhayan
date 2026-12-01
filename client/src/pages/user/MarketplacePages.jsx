@@ -4,17 +4,10 @@ import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import ProductCard from "../../components/ProductCard";
-import { getListingStock, getOfferPrice, getOfferTypes } from "../../data/productUtils";
+import { formatMeetupTime, getAvailableMeetupTimes, getListingStock, getOfferPrice, getOfferTypes } from "../../data/productUtils";
 import { getProductReviews, submitListingReport } from "../../services/api";
 
 const categories = ["Books", "Uniforms", "Electronics", "School supplies", "Others"];
-
-function formatMeetupTime(time) {
-  const [hourText, minute = "00"] = String(time || "").split(":");
-  const hour = Number(hourText);
-  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return time;
-  return `${hour % 12 || 12}:${minute} ${hour >= 12 ? "PM" : "AM"}`;
-}
 
 function CheckoutMeetupMap({ locations, selectedId, onSelect }) {
   const center = locations.length ? [Number(locations[0].latitude), Number(locations[0].longitude)] : [14.198758, 120.881493];
@@ -202,8 +195,8 @@ export function CartPage({ directCheckout = false }) {
                 </> : <p className="form-notice">This listing has no saved meet-up locations. Ask the seller to update the listing.</p>}
                 <h3>Meet-up schedule</h3>
                 <div className="cart-meetup-options">
-                  <label>Preferred date<select value={checkoutDetails[key]?.meetupDate || ""} onChange={(event) => { const date = event.target.value; const time = (product.availableMeetups || []).find((slot) => slot.date === date)?.time || ""; updateCheckoutDetail(key, "meetupDate", date); updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", date && time ? `${date}-${time}` : ""); }} required><option value="">Select date</option>{[...new Set((product.availableMeetups || []).map((slot) => slot.date))].map((date) => <option key={date} value={date}>{date}</option>)}</select></label>
-                  <label>Preferred time<select value={checkoutDetails[key]?.meetupTime || ""} onChange={(event) => { const time = event.target.value; updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", checkoutDetails[key]?.meetupDate && time ? `${checkoutDetails[key].meetupDate}-${time}` : ""); }} required><option value="">Select time</option>{(product.availableMeetups || []).filter((slot) => slot.date === checkoutDetails[key]?.meetupDate).map((slot) => <option key={`${slot.date}-${slot.time}`} value={slot.time}>{formatMeetupTime(slot.time)}</option>)}</select></label>
+                  <label>Preferred date<select value={checkoutDetails[key]?.meetupDate || ""} onChange={(event) => { const date = event.target.value; const time = getAvailableMeetupTimes(product.availableMeetups, date)[0] || ""; updateCheckoutDetail(key, "meetupDate", date); updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", date && time ? `${date}-${time}` : ""); }} required><option value="">Select date</option>{[...new Set((product.availableMeetups || []).map((slot) => slot.date))].map((date) => <option key={date} value={date}>{date}</option>)}</select></label>
+                  <label>Preferred time<select value={checkoutDetails[key]?.meetupTime || ""} onChange={(event) => { const time = event.target.value; updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", checkoutDetails[key]?.meetupDate && time ? `${checkoutDetails[key].meetupDate}-${time}` : ""); }} required><option value="">Select time</option>{getAvailableMeetupTimes(product.availableMeetups, checkoutDetails[key]?.meetupDate).map((time) => <option key={time} value={time}>{formatMeetupTime(time)}</option>)}</select></label>
                   {offerType === "rent" && <label>Rental duration (days)<input type="number" min="1" step="1" value={checkoutDetails[key]?.rentalDays || ""} onChange={(event) => updateCheckoutDetail(key, "rentalDays", Number(event.target.value))} required /></label>}
                 </div>
               </div>

@@ -100,7 +100,15 @@ router.post("/", async (req, res) => {
         skipped.push({ productId, message: "Meetup date must be today or later." });
         continue;
       }
-      const validSellerSlot = (product.availableMeetups || []).some((slot) => slot.date === String(item.meetupDate).slice(0, 10) && slot.time === String(item.meetupTime));
+      const validSellerSlot = (product.availableMeetups || []).some((slot) => {
+        if (slot.date !== String(item.meetupDate).slice(0, 10)) return false;
+        if (slot.startTime && slot.endTime) {
+          return /^([01]\d|2[0-3]):(00|30)$/.test(String(item.meetupTime))
+            && String(item.meetupTime) >= slot.startTime
+            && String(item.meetupTime) <= slot.endTime;
+        }
+        return slot.time === String(item.meetupTime);
+      });
       if (!validSellerSlot) {
         skipped.push({ productId, message: "Choose one of the seller’s available meetup dates and times." });
         continue;

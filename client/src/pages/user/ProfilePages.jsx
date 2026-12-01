@@ -47,10 +47,38 @@ export function FavoritesPage() {
 }
 
 export function TransactionHistoryPage() {
-  const { orders, profile } = useOutletContext();
-  const transactions = orders.filter((order) => String(order.buyerId) === String(profile.id) && order.orderStatus === "Completed").sort((a, b) => new Date(b.completedAt || b.createdAt) - new Date(a.completedAt || a.createdAt));
-  return <section className="profile-page"><p className="eyebrow">YOUR ACCOUNT</p><h1>Transaction history</h1><p className="page-intro">Completed purchases and rentals appear here.</p><ProfileTabs active="history" />
-    {transactions.length ? <div className="transaction-history-list">{transactions.map((order) => <article className="transaction-history-card" key={order.orderId}><span className={`order-type-badge ${order.offerType}`}>{order.offerType === "rent" ? "Rental" : "Purchase"}</span><div><h2>{order.title}</h2><small>{new Date(order.completedAt || order.createdAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" })} · {order.sellerName}</small></div><strong>₱{Number(order.transactionPrice ?? order.price).toLocaleString("en-PH")}{order.offerType === "rent" ? <small> / day</small> : null}</strong><span className="history-status complete">Completed</span><small>Cash on delivery · Paid</small></article>)}</div> : <div className="empty-state"><h2>No transactions yet</h2><p>Completed purchases and rentals appear here.</p><Link className="button button-secondary" to="/">Browse items</Link></div>}
+  const { orders, ordersError, profile } = useOutletContext();
+  const [expandedTransactions, setExpandedTransactions] = useState({});
+  const transactions = orders
+    .filter((order) => order.orderStatus === "Completed" && (String(order.buyerId) === String(profile.id) || String(order.sellerId) === String(profile.id)))
+    .sort((a, b) => new Date(b.completedAt || b.createdAt) - new Date(a.completedAt || a.createdAt));
+  return <section className="profile-page"><p className="eyebrow">YOUR ACCOUNT</p><h1>Transaction history</h1><p className="page-intro">Your completed purchases, sales, and rentals.</p><ProfileTabs active="history" />
+    {ordersError && <p className="form-notice" role="alert">{ordersError}</p>}
+    {transactions.length ? <div className="transaction-history-list">{transactions.map((order) => {
+      const isSeller = String(order.sellerId) === String(profile.id);
+      const unitPrice = Number(order.transactionPrice ?? order.price ?? 0);
+      const quantity = Number(order.quantity || 1);
+      const total = unitPrice * quantity * (order.offerType === "rent" ? Number(order.rentalDays || 1) : 1);
+      const completedDate = new Date(order.completedAt || order.createdAt);
+      const dateLabel = Number.isNaN(completedDate.getTime()) ? "—" : completedDate.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
+      const expanded = Boolean(expandedTransactions[order.orderId]);
+      return <article className="transaction-history-card" key={order.orderId}>
+        <div className="transaction-history-heading"><div><span className={`history-role ${isSeller ? "seller" : "buyer"}`}>{isSeller ? "Seller transaction" : "Buyer transaction"}</span><span className={`order-type-badge ${order.offerType}`}>{order.offerType === "rent" ? "Rental" : "Purchase"}</span></div><span className="history-status complete">Completed</span></div>
+        <div className="transaction-history-compact"><div><h2>{order.title}</h2><small>{isSeller ? `Buyer: ${order.buyerName}` : `Seller: ${order.sellerName}`} · {dateLabel}</small></div><strong>Total ₱{total.toLocaleString("en-PH")}</strong><button className="history-view-button" type="button" aria-expanded={expanded} onClick={() => setExpandedTransactions((current) => ({ ...current, [order.orderId]: !current[order.orderId] }))}>{expanded ? "Hide" : "View"}</button></div>
+        {expanded && <>
+        <div className="transaction-history-details">
+          <p><span>{isSeller ? "Buyer" : "Seller"}</span><strong>{isSeller ? order.buyerName : order.sellerName}</strong></p>
+          <p><span>Completed</span><strong>{dateLabel}</strong></p>
+          <p><span>Quantity</span><strong>{quantity}</strong></p>
+          <p><span>Unit price</span><strong>₱{unitPrice.toLocaleString("en-PH")}{order.offerType === "rent" ? " / day" : ""}</strong></p>
+          {order.offerType === "rent" && <p><span>Rental duration</span><strong>{order.rentalDays || 1} day(s)</strong></p>}
+          <p><span>Meet-up</span><strong>{order.meetupLocation || "—"}{order.meetupDate ? ` · ${new Date(order.meetupDate).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" })}` : ""}{order.meetupTime ? ` · ${order.meetupTime}` : ""}</strong></p>
+          <p><span>Payment</span><strong>{order.paymentMethod || "Cash on meet-up"} · {order.paymentStatus || "Paid"}</strong></p>
+        </div>
+        <div className="transaction-history-total"><small>Order #{String(order.orderId).slice(-8).toUpperCase()}</small></div>
+        </>}
+      </article>;
+    })}</div> : <div className="empty-state"><h2>No transactions yet</h2><p>Your completed purchases, sales, and rentals will appear here.</p><Link className="button button-secondary" to="/app/marketplace">Browse items</Link></div>}
   </section>;
 }
 

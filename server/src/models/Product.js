@@ -72,7 +72,12 @@ const productSchema = new mongoose.Schema(
       default: [],
     },
     availableMeetups: {
-      type: [{ date: { type: String, required: true }, time: { type: String, required: true } }],
+      type: [{
+        date: { type: String, required: true },
+        startTime: { type: String, default: "" },
+        endTime: { type: String, default: "" },
+        time: { type: String, default: "" },
+      }],
       default: [],
     },
     status: {

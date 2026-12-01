@@ -1,16 +1,21 @@
 import { Link } from "react-router-dom";
 import { Brand } from "./PublicPages";
+import { getStoredUser } from "../../services/api";
 import "./LandingPage.css";
 
 export default function LandingPage() {
+  const isLoggedIn = Boolean(sessionStorage.getItem("kabsuhayan-token"));
+  const account = getStoredUser();
   return (
     <div className="landing-page">
       <div className="landing-shell">
         <nav className="landing-nav" aria-label="Main navigation">
           <Brand />
           <div className="landing-nav-actions">
-            <Link to="/login">Log in</Link>
-            <Link to="/register" className="landing-signup">Create account</Link>
+            {isLoggedIn ? <Link to="/app/profile" className="landing-avatar" aria-label={`Open ${account?.name || "your"} profile`} title={account?.name || "Profile"}>{account?.name?.[0]?.toUpperCase() || "A"}</Link> : <>
+              <Link to="/login">Log in</Link>
+              <Link to="/register" className="landing-signup">Create account</Link>
+            </>}
           </div>
         </nav>
 
@@ -35,7 +40,7 @@ export default function LandingPage() {
                   <path d="M4 10h11M10 5l5 5-5 5" />
                 </svg>
               </Link>
-              <Link to="/register" className="landing-secondary">Create an account</Link>
+              {!isLoggedIn && <Link to="/register" className="landing-secondary">Create an account</Link>}
             </div>
             <p className="landing-note">For students at CvSU Indang.</p>
           </section>

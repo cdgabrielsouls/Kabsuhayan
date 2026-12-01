@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import CampusMap from "./CampusMap";
+import { getNextMeetupTime, meetupTimeOptions } from "../data/productUtils";
 
 export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) {
   const [form, setForm] = useState(() => ({
@@ -22,7 +23,11 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
   const [photoName, setPhotoName] = useState(initialValues.photoName || "");
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(initialValues.imageUrl || "");
-  const [availableMeetups, setAvailableMeetups] = useState(initialValues.availableMeetups || []);
+  const [availableMeetups, setAvailableMeetups] = useState(() => (initialValues.availableMeetups || []).map((slot) => ({
+    ...slot,
+    startTime: slot.startTime || slot.time || "",
+    endTime: slot.endTime || getNextMeetupTime(slot.time || ""),
+  })));
 
   useEffect(() => {
     if (!photoFile) return undefined;
@@ -54,11 +59,11 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
     const type = form.availableFor.length === 2 ? "both" : form.availableFor[0] === "rent" ? "rent" : "sale";
     const salePrice = form.availableFor.includes("buy") ? Number(form.salePrice) : null;
     const rentalPricePerDay = form.availableFor.includes("rent") ? Number(form.rentalPricePerDay) : null;
-    if (!availableMeetups.length || availableMeetups.some((slot) => !slot.date || !slot.time)) {
-      setFormNotice("Add at least one date and time when you can meet buyers.");
+    if (!availableMeetups.length || availableMeetups.some((slot) => !slot.date || !slot.startTime || !slot.endTime || slot.startTime >= slot.endTime)) {
+      setFormNotice("Add at least one valid date and time range when you can meet buyers.");
       return;
     }
-    onSubmit({ ...form, type, price: salePrice ?? rentalPricePerDay, salePrice, rentalPricePerDay, stock: Number(form.stock), photoName, imageUrl: photoPreview, meetupLocations, availableMeetups });
+    onSubmit({ ...form, type, price: salePrice ?? rentalPricePerDay, salePrice, rentalPricePerDay, stock: Number(form.stock), photoName, imageUrl: photoPreview, meetupLocations, availableMeetups: availableMeetups.map(({ date, startTime, endTime }) => ({ date, startTime, endTime })) });
     // FUTURE API CONNECTION: POST /api/products and send the selected photo to image storage.
   };
 
@@ -101,9 +106,14 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
       {form.availableFor.includes("buy") && <label className="field-label">Buy price<span className="price-input"><span>₱</span><input name="salePrice" value={form.salePrice} onChange={update} type="number" min="0" required placeholder="250" /></span></label>}
       {form.availableFor.includes("rent") && <label className="field-label">Rental price per day<span className="price-input"><span>₱</span><input name="rentalPricePerDay" value={form.rentalPricePerDay} onChange={update} type="number" min="0" required placeholder="30" /></span></label>}
       <label className="field-label">Stock available<input name="stock" value={form.stock} onChange={update} type="number" min="1" step="1" required /></label>
-      <div className="field-label"><h3>Seller availability</h3><p className="field-hint">Add every date and time you can meet. Buyers will choose from these slots at checkout.</p>
-        {availableMeetups.map((slot, index) => <div className="availability-slot" key={slot.id || index}><label>Date<input type="date" value={slot.date} min={new Date().toISOString().slice(0, 10)} onChange={(event) => setAvailableMeetups((current) => current.map((entry, i) => i === index ? { ...entry, date: event.target.value } : entry))} required /></label><label>Time<input type="time" value={slot.time} onChange={(event) => setAvailableMeetups((current) => current.map((entry, i) => i === index ? { ...entry, time: event.target.value } : entry))} required /></label><div className="availability-slot-actions"><button type="button" className="quiet-button" disabled={!slot.date} onClick={() => setAvailableMeetups((current) => [...current, { date: slot.date, time: "" }])}>Add another time for this date</button><button type="button" className="quiet-button" onClick={() => setAvailableMeetups((current) => current.filter((_, i) => i !== index))}>Remove</button></div></div>)}
-        <button type="button" className="button button-secondary availability-add" onClick={() => setAvailableMeetups((current) => [...current, { date: "", time: "" }])}>Add another date</button>
+      <div className="field-label"><h3>Seller availability</h3><p className="field-hint">Choose a start and end time. Buyers can select a time every 30 minutes within your range.</p>
+        {availableMeetups.map((slot, index) => <div className="availability-slot" key={slot.id || index}>
+          <label>Date<input type="date" value={slot.date} min={new Date().toISOString().slice(0, 10)} onChange={(event) => setAvailableMeetups((current) => current.map((entry, i) => i === index ? { ...entry, date: event.target.value } : entry))} required /></label>
+          <label>From<select value={slot.startTime} onChange={(event) => setAvailableMeetups((current) => current.map((entry, i) => i === index ? { ...entry, startTime: event.target.value, endTime: entry.endTime > event.target.value ? entry.endTime : "" } : entry))} required><option value="">Select time</option>{meetupTimeOptions.map((time) => <option key={time.value} value={time.value}>{time.label}</option>)}</select></label>
+          <label>To<select value={slot.endTime} onChange={(event) => setAvailableMeetups((current) => current.map((entry, i) => i === index ? { ...entry, endTime: event.target.value } : entry))} required><option value="">Select time</option>{meetupTimeOptions.filter((time) => !slot.startTime || time.value > slot.startTime).map((time) => <option key={time.value} value={time.value}>{time.label}</option>)}</select></label>
+          <div className="availability-slot-actions"><button type="button" className="quiet-button" disabled={!slot.date} onClick={() => setAvailableMeetups((current) => [...current, { date: slot.date, startTime: "", endTime: "" }])}>Add another time range for this date</button><button type="button" className="quiet-button" onClick={() => setAvailableMeetups((current) => current.filter((_, i) => i !== index))}>Remove</button></div>
+        </div>)}
+        <button type="button" className="button button-secondary availability-add" onClick={() => setAvailableMeetups((current) => [...current, { date: "", startTime: "", endTime: "" }])}>Add another date</button>
       </div>
       <label className="field-label">Description
         <textarea name="description" value={form.description} onChange={update} rows="4" required placeholder="Add details about the item and where you can meet on campus." />

@@ -45,6 +45,24 @@
   transition: background .16s ease;
 }
 
+.landing-avatar {
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid #ffffffb0;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 3px 12px #173b241f;
+}
+
+.landing-avatar:hover {
+  background: var(--green-dark);
+}
+
 .landing-signup:hover,
 .landing-primary:hover {
   background: var(--green-dark);
