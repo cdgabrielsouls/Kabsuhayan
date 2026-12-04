@@ -10,6 +10,7 @@ import {
   InlineLoginPage,
   LoginPage,
   RegisterPage,
+  ResetPasswordPage,
   VerifyEmailPage,
 } from "./pages/public/PublicPages";
 import {
@@ -17,6 +18,7 @@ import {
   MyListingsPage,
   NewListingPage,
   ProfilePage,
+  SellerProfilePage,
   SettingsPage,
   TransactionHistoryPage,
 } from "./pages/user/ProfilePages";
@@ -27,7 +29,7 @@ import {
   ProductDetailsPage,
 } from "./pages/user/MarketplacePages";
 import { MessagesPage, SwipePage } from "./pages/user/ActivityPages";
-import { getCurrentUser } from "./services/api";
+import { getAuthToken, getCurrentUser } from "./services/api";
 
 function NotFoundPage() {
   return (
@@ -58,7 +60,7 @@ function AdminRequired() {
   const [access, setAccess] = useState("checking");
 
   useEffect(() => {
-    if (!sessionStorage.getItem("kabsuhayan-token")) {
+    if (!getAuthToken()) {
       setAccess("guest");
       return;
     }
@@ -102,6 +104,7 @@ export default function App() {
 
   <Route path="/login" element={<LoginPage />} />
   <Route path="/register" element={<RegisterPage />} />
+  <Route path="/reset-password" element={<ResetPasswordPage />} />
   <Route path="/verify-email" element={<VerifyEmailPage />} />
   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
@@ -113,6 +116,7 @@ export default function App() {
     <Route path="/app/checkout" element={<AuthRequired><CartPage directCheckout /></AuthRequired>} />
     <Route path="/app/orders" element={<AuthRequired><OrdersPage /></AuthRequired>} />
     <Route path="/app/products/:id" element={<ProductDetailsPage />} />
+    <Route path="/app/sellers/:sellerId" element={<SellerProfilePage />} />
     <Route path="/app/swipe" element={<SwipePage />} />
     <Route path="/app/messages" element={<AuthRequired><MessagesPage /></AuthRequired>} />
     <Route path="/app/profile" element={<AuthRequired inline><ProfilePage /></AuthRequired>} />

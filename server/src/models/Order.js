@@ -20,6 +20,7 @@ const orderSchema = new mongoose.Schema(
     orderStatus: { type: String, enum: ["Pending", "Confirmed", "Awaiting meet-up", "Rental ongoing", "Awaiting return", "To review", "Returns", "Completed", "Cancelled", "To ship", "To receive"], default: "Pending", index: true },
     meetupLocation: { type: String, default: "CvSU Indang Main Campus" },
     meetupCoordinates: { latitude: Number, longitude: Number },
+    meetupSchedule: { type: String, enum: ["seller_availability", "chat"], default: "seller_availability" },
     meetupDate: Date,
     meetupTime: { type: String, trim: true, default: "" },
     rentalDays: { type: Number, min: 1, default: null },

@@ -34,6 +34,7 @@ function ListingModeration() {
   const [status, setStatus] = useState("pending");
   const [listings, setListings] = useState([]);
   const [notes, setNotes] = useState({});
+  const [photoIndexes, setPhotoIndexes] = useState({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState("");
   const [error, setError] = useState("");
@@ -73,8 +74,18 @@ function ListingModeration() {
     </div>
     {error && <p className="form-notice" role="alert">{error}</p>}
     {loading ? <div className="admin-empty-state"><p>Loading listings…</p></div> : !listings.length ? <EmptyState title={status === "pending" ? "No listings to review" : `No ${status} listings`} message={status === "pending" ? "New posts will appear here for admin approval." : `There are no ${status} listings right now.`} /> :
-      <div className="admin-review-list">{listings.map((listing) => <article className="admin-review-card" key={listing._id}>
-        <div className="admin-review-photo">{listing.imageUrl ? <img src={listing.imageUrl} alt={listing.title} /> : <span aria-hidden="true">□</span>}</div>
+      <div className="admin-review-list">{listings.map((listing) => {
+        const photos = Array.isArray(listing.images) && listing.images.length ? listing.images : listing.imageUrl ? [listing.imageUrl] : [];
+        const photoIndex = Math.min(photoIndexes[listing._id] || 0, Math.max(photos.length - 1, 0));
+        return <article className="admin-review-card" key={listing._id}>
+        <div className="admin-review-photo">
+          {photos.length ? <img src={photos[photoIndex]} alt={`${listing.title} photo ${photoIndex + 1}`} /> : <span aria-hidden="true">□</span>}
+          {photos.length > 1 && <>
+            <button type="button" className="admin-photo-prev" aria-label="Previous photo" onClick={() => setPhotoIndexes((current) => ({ ...current, [listing._id]: (photoIndex - 1 + photos.length) % photos.length }))}>‹</button>
+            <span className="admin-photo-count">{photoIndex + 1}/{photos.length}</span>
+            <button type="button" className="admin-photo-next" aria-label="Next photo" onClick={() => setPhotoIndexes((current) => ({ ...current, [listing._id]: (photoIndex + 1) % photos.length }))}>›</button>
+          </>}
+        </div>
         <div className="admin-review-details">
           <div className="admin-review-topline"><span className={`admin-review-status ${listing.moderationStatus}`}>{listing.moderationStatus}</span><small>{new Date(listing.createdAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" })}</small></div>
           <h3>{listing.title}</h3>
@@ -93,7 +104,8 @@ function ListingModeration() {
           </>}
           {status === "rejected" && listing.moderationNote && <p className="admin-review-meta">Reason: {listing.moderationNote}</p>}
         </div>
-      </article>)}</div>}
+      </article>;
+      })}</div>}
   </section>;
 }
 

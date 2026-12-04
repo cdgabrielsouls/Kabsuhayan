@@ -4,7 +4,7 @@ import { MdOutlineSwipe } from "react-icons/md";
 import { AuthDialog, Brand } from "../pages/public/PublicPages";
 import ConfirmDialog from "./ConfirmDialog";
 import { getListingStock } from "../data/productUtils";
-import { clearAuthSession, createOrders, createProduct, deleteProduct as deleteProductRequest, getCurrentUser, getMessages, getNotifications, getOrders, getProducts, getStoredUser, markAllNotificationsRead, markNotificationRead, submitOrderReview as submitOrderReviewRequest, updateCurrentUser, updateOrder as updateOrderRequest, updateProduct, markProductAsSold } from "../services/api";
+import { clearAuthSession, createOrders, createProduct, deleteProduct as deleteProductRequest, getAuthToken, getCurrentUser, getMessages, getNotifications, getOrders, getProducts, getStoredUser, markAllNotificationsRead, markNotificationRead, submitOrderReview as submitOrderReviewRequest, updateCurrentUser, updateOrder as updateOrderRequest, updateProduct, markProductAsSold } from "../services/api";
 
 const navigation = [
   ["/app/marketplace", "Home", "home"],
@@ -64,7 +64,7 @@ export default function AppLayout() {
   const [cartItems, setCartItems] = useState(() => loadCartItems(getStoredUser()?.id));
   const [notifications, setNotifications] = useState([]);
   const [unreadMessages, setUnreadMessages] = useState(0);
-  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(sessionStorage.getItem("kabsuhayan-token")));
+  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getAuthToken()));
   const [listingType, setListingType] = useState("all");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -92,7 +92,7 @@ export default function AppLayout() {
   };
 
   useEffect(() => {
-    if (!sessionStorage.getItem("kabsuhayan-token")) return;
+    if (!getAuthToken()) return;
     getCurrentUser()
       .then(({ user }) => setProfile(toProfile(user)))
       .catch(() => {
@@ -371,7 +371,19 @@ export default function AppLayout() {
     const selected = itemsOverride || cartItems.filter((item) => selectedKeys.includes(getCartKey(item)));
     if (!selected.length) return { addedCount: 0, skippedCount: 0 };
     try {
-      const result = await createOrders(selected.map(({ productId, offerType, quantity }) => ({ productId, offerType, quantity, ...(checkoutDetails[getCartKey({ productId, offerType })] || {}) })));
+      const result = await createOrders(selected.map(({ productId, offerType, quantity }) => {
+        const details = checkoutDetails[getCartKey({ productId, offerType })] || {};
+        const arrangeInChat = details.meetupDate === "custom";
+        return {
+          productId,
+          offerType,
+          quantity,
+          ...details,
+          ...(arrangeInChat
+            ? { meetupSchedule: "chat", meetupDate: null, meetupTime: "", meetupSlotId: "" }
+            : { meetupSchedule: "seller_availability" }),
+        };
+      }));
       const newOrders = result.orders || [];
       const orderedKeys = new Set(newOrders.map((order) => `${order.productId}:${order.offerType}`));
       setOrders((current) => [...newOrders, ...current]);
@@ -482,10 +494,13 @@ export default function AppLayout() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>
             {cartCount > 0 && <span className="cart-count-badge">{cartCount > 99 ? "99+" : cartCount}</span>}
           </Link>
-          {isLoggedIn && <button className="header-profile" type="button" aria-label={`Open profile menu${unreadNotifications ? `, ${unreadNotifications} unread notifications` : ""}`} aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => { setNotificationsOpen(false); setProfileMenuOpen((open) => !open); }}>{profile.fullName?.[0]?.toUpperCase() || "A"}{unreadNotifications > 0 && <span className="header-profile-badge" aria-hidden="true">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}</button>}
+          {isLoggedIn && <button className={`header-notifications${unreadNotifications ? " has-unread" : ""}${notificationsOpen ? " is-open" : ""}`} type="button" aria-label={`${notificationsOpen ? "Close" : "Open"} notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ""}`} aria-expanded={notificationsOpen} onClick={() => { setProfileMenuOpen(false); setNotificationsOpen((open) => !open); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+            {unreadNotifications > 0 && <span className="header-notification-badge">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+          </button>}
+          {isLoggedIn && <button className="header-profile" type="button" aria-label="Open profile menu" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => { setNotificationsOpen(false); setProfileMenuOpen((open) => !open); }}>{profile.fullName?.[0]?.toUpperCase() || "A"}</button>}
           {profileMenuOpen && <div className="profile-menu" role="menu">
             <strong>{profile.fullName || "Your account"}</strong>
-            <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); setNotificationsOpen(true); }}>Notifications{unreadNotifications > 0 && <span>{unreadNotifications}</span>}</button>
             <Link role="menuitem" to="/app/profile/settings" onClick={() => setProfileMenuOpen(false)}>Settings</Link>
             <button type="button" role="menuitem" className="profile-menu-logout" onClick={async () => { if (await askConfirmation({ title: "Log out?", message: "Are you sure you want to log out of KabsuHayan?", confirmText: "Log out" })) logout(); }}>Log out</button>
           </div>}

@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Link, useNavigate, useOutletContext } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import ProductCard from "../../components/ProductCard";
 import ProductForm from "../../components/ProductForm";
+import { getSellerListings } from "../../services/api";
 
 function ProfileTabs({ active }) {
   return <nav className="profile-tabs" aria-label="Profile sections">
@@ -18,7 +19,7 @@ export function ProfilePage() {
   return <section className="profile-page">
     <p className="eyebrow">YOUR ACCOUNT</p><h1>Profile</h1><p className="page-intro">Your student account works for buying, selling, and renting.</p>
     <ProfileTabs active="profile" />
-    <div className="profile-summary-card"><div className="profile-avatar">{profile.fullName?.[0] || "S"}</div><div><p className="verified-label">Student account</p><h2>{profile.fullName}</h2><p>{profile.campus}</p><small>{profile.email} · {profile.studentNumber}</small></div></div>
+    <div className="profile-summary-card"><div className="profile-avatar">{profile.fullName?.[0] || "S"}</div><div><p className="verified-label">Student account</p><h2>{profile.fullName}</h2><p>{profile.campus}</p><small>{profile.email} · {profile.studentNumber}</small></div><Link className="button button-secondary" to={`/app/sellers/${profile.id}`}>View public profile</Link></div>
     <div className="profile-shortcuts"><Link to="/app/profile/listings"><span>My listings</span><b>{myListings.length}</b></Link><Link to="/app/profile/favorites"><span>Favorites</span><b>{favorites.length}</b></Link><Link to="/app/profile/history"><span>Transaction history</span><b>View</b></Link></div>
     <div className="profile-post-prompt"><div><h2>Have something useful to share?</h2><p>Post it for sale or rent it to another student.</p></div><Link className="button button-primary" to="/app/profile/new">Post an item</Link></div>
   </section>;
@@ -27,14 +28,60 @@ export function ProfilePage() {
 export function MyListingsPage() {
   const { myListings, updateListing, deleteListing, listingError, confirmAction } = useOutletContext();
   const [editing, setEditing] = useState(null);
+  const completedListings = myListings.filter((item) => ["sold", "rented"].includes(item.status));
+  const activeListings = myListings.filter((item) => !["sold", "rented"].includes(item.status));
   const saveEdit = (values) => {
     updateListing(editing.id, values);
     setEditing(null);
   };
+  const renderListings = (items) => <div className="product-grid">{items.map((item) => <div key={item.id}><ProductCard product={item} showFavorite={false} />{item.moderationStatus !== "approved" && <p className={`listing-review-status ${item.moderationStatus === "rejected" ? "rejected" : "pending"}`}>{item.moderationStatus === "rejected" ? `Rejected${item.moderationNote ? `: ${item.moderationNote}` : ". Edit and resubmit for review."}` : "Pending admin approval. Only you can see this listing."}</p>}<div className="listing-manage"><label>Status<select value={item.status || "available"} onChange={(event) => updateListing(item.id, { status: event.target.value })}><option value="available">Available</option><option value="sold">Sold</option><option value="rented">Rented</option></select></label>{item.moderationStatus === "approved" && item.status !== "sold" && item.status !== "rented" && <button type="button" className="mark-sold" onClick={async () => { if (await confirmAction({ title: "Mark listing as sold?", message: `Mark “${item.title}” as sold? Buyers will no longer be able to order it.`, confirmText: "Mark as sold" })) updateListing(item.id, { status: "sold" }); }}>Mark as sold</button>}<button type="button" onClick={() => { setEditing(item); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button><button type="button" className="danger-link" onClick={() => deleteListing(item.id)}>Delete</button></div></div>)}</div>;
   return <section className="profile-page"><p className="eyebrow">YOUR ACCOUNT</p><h1>My listings</h1><p className="page-intro">Manage the items you have posted for sale or rent.</p><ProfileTabs active="listings" />
     {listingError && <p className="form-notice" role="alert">{listingError}</p>}
     {editing && <ProductForm key={editing.id} initialValues={editing} onSubmit={saveEdit} onCancel={() => setEditing(null)} />}
-    {myListings.length ? <div className="product-grid">{myListings.map((item) => <div key={item.id}><ProductCard product={item} showFavorite={false} />{item.moderationStatus !== "approved" && <p className={`listing-review-status ${item.moderationStatus === "rejected" ? "rejected" : "pending"}`}>{item.moderationStatus === "rejected" ? `Rejected${item.moderationNote ? `: ${item.moderationNote}` : ". Edit and resubmit for review."}` : "Pending admin approval. Only you can see this listing."}</p>}<div className="listing-manage"><label>Status<select value={item.status || "available"} onChange={(event) => updateListing(item.id, { status: event.target.value })}><option value="available">Available</option><option value="sold">Sold</option><option value="rented">Rented</option></select></label>{item.moderationStatus === "approved" && item.status !== "sold" && item.status !== "rented" && <button type="button" className="mark-sold" onClick={async () => { if (await confirmAction({ title: "Mark listing as sold?", message: `Mark “${item.title}” as sold? Buyers will no longer be able to order it.`, confirmText: "Mark as sold" })) updateListing(item.id, { status: "sold" }); }}>Mark as sold</button>}<button type="button" onClick={() => { setEditing(item); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button><button type="button" className="danger-link" onClick={() => deleteListing(item.id)}>Delete</button></div></div>)}</div> : !editing && <div className="empty-state"><h2>No listings yet</h2><p>When you post an item, you’ll be able to manage it here.</p><Link className="button button-primary" to="/app/profile/new">Post an item</Link></div>}
+    {myListings.length ? <>
+      {activeListings.length > 0 && <section className="my-listing-section"><h2>Active listings</h2>{renderListings(activeListings)}</section>}
+      {completedListings.length > 0 && <section className="my-listing-section"><h2>Completed listings</h2>{renderListings(completedListings)}</section>}
+    </> : !editing && <div className="empty-state"><h2>No listings yet</h2><p>When you post an item, you’ll be able to manage it here.</p><Link className="button button-primary" to="/app/profile/new">Post an item</Link></div>}
+  </section>;
+}
+
+export function SellerProfilePage() {
+  const { sellerId } = useParams();
+  const { favorites, toggleFavorite } = useOutletContext();
+  const [sellerListings, setSellerListings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    getSellerListings(sellerId)
+      .then((products) => { if (active) setSellerListings(products); })
+      .catch((requestError) => { if (active) setError(requestError.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [sellerId]);
+
+  const seller = sellerListings[0];
+  const availableListings = sellerListings.filter((item) => item.status === "available");
+  const completedListings = sellerListings.filter((item) => ["sold", "rented"].includes(item.status));
+
+  return <section className="profile-page seller-profile-page">
+    <Link className="text-link" to="/app/marketplace">‹ Marketplace</Link>
+    <div className="seller-profile-hero">
+      <div className="profile-avatar">{seller?.sellerName?.[0]?.toUpperCase() || "S"}</div>
+      <div><p className="eyebrow">SELLER PROFILE</p><h1>{seller?.sellerName || "CvSU seller"}</h1><p>CvSU student · Indang Main Campus</p></div>
+    </div>
+    {error && <p className="form-notice" role="alert">{error}</p>}
+    {loading ? <div className="empty-state"><p>Loading seller profile…</p></div> : !sellerListings.length ? <div className="empty-state"><h2>No public listings</h2><p>This seller has no approved listings to show right now.</p></div> : <>
+      <section className="my-listing-section"><h2>Available listings <span>{availableListings.length}</span></h2>
+        {availableListings.length ? <div className="product-grid">{availableListings.map((item) => <ProductCard key={item.id} product={item} isFavorite={favorites.includes(item.id)} onToggleFavorite={() => toggleFavorite(item.id)} />)}</div> : <p className="field-hint">No items available right now.</p>}
+      </section>
+      <section className="my-listing-section"><h2>Completed listings <span>{completedListings.length}</span></h2>
+        {completedListings.length ? <div className="product-grid">{completedListings.map((item) => <ProductCard key={item.id} product={item} showFavorite={false} linkToDetails={false} />)}</div> : <p className="field-hint">Completed sales and rentals will appear here.</p>}
+      </section>
+    </>}
   </section>;
 }
 
@@ -88,7 +135,7 @@ export function NewListingPage() {
   const submit = async (listing) => {
     if (await addListing(listing)) navigate("/app/profile/listings");
   };
-  return <section className="profile-page"><p className="eyebrow">YOUR ACCOUNT</p><h1>Post an item</h1><p className="page-intro">Enter the details and price. You can update this listing anytime.</p>{listingError && <p className="form-notice" role="alert">Could not save the listing: {listingError}</p>}<ProductForm onSubmit={submit} onCancel={() => navigate("/app/profile")} /></section>;
+  return <section className="profile-page new-listing-page">{listingError && <p className="form-notice" role="alert">Could not save the listing: {listingError}</p>}<ProductForm onSubmit={submit} onCancel={() => navigate("/app/profile")} /></section>;
 }
 
 

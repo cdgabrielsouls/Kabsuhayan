@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { loginAccount, registerAccount } from "../../services/api";
+import { loginAccount, registerAccount, requestPasswordReset, resetPassword } from "../../services/api";
 
 export function Brand({ to = "/" }) {
-  return <Link className="wordmark" to={to}><img className="wordmark-icon" src="/favicon.svg" alt="" /><span>Kabsu<b>Hayan</b><small>Indang Main Campus</small></span></Link>;
+  return <Link className="wordmark" to={to}><img className="wordmark-icon" src="/kabsuhayan-icon.png" alt="" /><span>Kabsu<b>Hayan</b><small>Indang Main Campus</small></span></Link>;
 }
 
 function accountFields(form) {
@@ -25,11 +25,40 @@ async function submitAccount(mode, form) {
   }
   return mode === "register"
     ? registerAccount(account)
-    : loginAccount({ email: account.email, password: account.password });
+    : loginAccount({ email: account.email, password: account.password, rememberMe: form.get("rememberMe") === "on" });
+}
+
+function AuthButtonContent({ submitting, label, loadingLabel }) {
+  return submitting ? loadingLabel : label;
+}
+
+function AuthScreenLoader({ message }) {
+  return <div className="auth-screen-loader" role="status" aria-live="polite">
+    <div className="auth-screen-loader-content">
+      <img src="/kabsuhayan-icon.png" alt="" />
+      <span>{message}</span>
+    </div>
+  </div>;
+}
+
+function AuthArtworkPanel() {
+  return <aside className="auth-campus-panel">
+    <Brand />
+    <div className="auth-campus-copy">
+      <p className="auth-campus-kicker">CvSU Indang Main Campus</p>
+      <h2>A little easier<br />on campus.</h2>
+      <p>Find, sell, and rent with fellow students.</p>
+    </div>
+    <div className="auth-campus-bottom">
+      <span>CVSU · INDANG</span>
+      <span>STUDENT MARKETPLACE</span>
+    </div>
+  </aside>;
 }
 
 function AuthPage({ mode, title, intro }) {
   const [notice, setNotice] = useState("");
+  const [noticeType, setNoticeType] = useState("error");
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -38,13 +67,21 @@ function AuthPage({ mode, title, intro }) {
   const submit = async (event) => {
     event.preventDefault();
     setNotice("");
-    if (mode === "forgot" || mode === "verify") {
+    setNoticeType("error");
+    const form = new FormData(event.currentTarget);
+    if (mode === "verify") {
       setNotice("Email verification and password reset are not available yet.");
       return;
     }
     setSubmitting(true);
     try {
-      await submitAccount(mode, new FormData(event.currentTarget));
+      if (mode === "forgot") {
+        const response = await requestPasswordReset(String(form.get("email") || ""));
+        setNotice(response.message);
+        setNoticeType("success");
+        return;
+      }
+      await submitAccount(mode, form);
       navigate(next, { replace: true });
     } catch (error) {
       setNotice(error.message);
@@ -56,18 +93,7 @@ function AuthPage({ mode, title, intro }) {
   return (
     <main className={`auth-page auth-page-${mode}`}>
       <div className="auth-layout">
-        <aside className="auth-campus-panel">
-          <Brand />
-          <div className="auth-campus-copy">
-            <p className="auth-campus-kicker">CvSU Indang Main Campus</p>
-            <h2>A little easier<br />on campus.</h2>
-            <p>Find, sell, and rent with fellow students.</p>
-          </div>
-          <div className="auth-campus-bottom">
-            <span>CVSU · INDANG</span>
-            <span>STUDENT MARKETPLACE</span>
-          </div>
-        </aside>
+        <AuthArtworkPanel />
 
         <section className="auth-panel">
           <p className="eyebrow">CvSU STUDENT ACCOUNT</p>
@@ -83,10 +109,10 @@ function AuthPage({ mode, title, intro }) {
               : <label>CvSU email<input name="email" type="email" required placeholder="name@cvsu.edu.ph" /></label>}
             {!["verify", "forgot"].includes(mode) && <label>Password<input name="password" type="password" required minLength="8" placeholder="At least 8 characters" /></label>}
             {mode === "register" && <label>Confirm password<input name="confirmPassword" type="password" required minLength="8" placeholder="Enter your password again" /></label>}
-            {mode === "login" && <div className="form-inline"><label><input type="checkbox" /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>}
-            <button className="button button-primary form-button" disabled={submitting}>{submitting ? "Please wait…" : mode === "login" ? "Log in" : mode === "register" ? "Create account" : mode === "verify" ? "Verify email" : "Send reset link"}</button>
+            {mode === "login" && <div className="form-inline"><label><input name="rememberMe" type="checkbox" /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>}
+            <button className="button button-primary form-button" disabled={submitting} aria-busy={submitting}><AuthButtonContent submitting={submitting} loadingLabel={mode === "login" ? "Signing in…" : mode === "forgot" ? "Sending reset link…" : "Creating account…"} label={mode === "login" ? "Log in" : mode === "register" ? "Create account" : mode === "verify" ? "Verify email" : "Send reset link"} /></button>
           </form>
-          {notice && <p className="form-notice" role="alert">{notice}</p>}
+          {notice && <p className={`form-notice ${noticeType}`} role={noticeType === "success" ? "status" : "alert"}>{notice}</p>}
           <p className="auth-switch">
             {mode === "login" ? "New here?" : "Already have an account?"}{" "}
             <Link to={mode === "login" ? `/register?next=${encodeURIComponent(next)}` : `/login?next=${encodeURIComponent(next)}`}>
@@ -96,6 +122,7 @@ function AuthPage({ mode, title, intro }) {
           <p className="auth-footer">Your account can buy, sell, and rent items.</p>
         </section>
       </div>
+      {submitting && <AuthScreenLoader message={mode === "login" ? "Signing you in…" : mode === "forgot" ? "Sending reset link…" : "Creating your account…"} />}
     </main>
   );
 }
@@ -103,7 +130,61 @@ function AuthPage({ mode, title, intro }) {
 export function LoginPage() { return <AuthPage mode="login" title="Welcome back" intro="Log in with your CvSU student account." />; }
 export function RegisterPage() { return <AuthPage mode="register" title="Create your account" intro="Use one account to browse, sell, or rent items." />; }
 export function VerifyEmailPage() { return <AuthPage mode="verify" title="Check your email" intro="Email verification is not available yet." />; }
-export function ForgotPasswordPage() { return <AuthPage mode="forgot" title="Reset your password" intro="Password reset is not available yet." />; }
+export function ForgotPasswordPage() { return <AuthPage mode="forgot" title="Reset your password" intro="Enter your email and we’ll send you a secure reset link." />; }
+
+export function ResetPasswordPage() {
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get("token") || "";
+  const [notice, setNotice] = useState("");
+  const [noticeType, setNoticeType] = useState("error");
+  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setNotice("");
+    setNoticeType("error");
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("password") || "");
+    if (password !== form.get("confirmPassword")) {
+      setNotice("Your passwords do not match.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await resetPassword(token, password);
+      setNotice(response.message);
+      setNoticeType("success");
+      setSuccess(true);
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return <main className="auth-page auth-page-reset">
+    <div className="auth-layout">
+      <AuthArtworkPanel />
+      <section className="auth-panel">
+        <p className="eyebrow">CvSU STUDENT ACCOUNT</p>
+        <h1>Choose a new password</h1>
+        <p className="auth-intro">Create a new password for your account.</p>
+        {success ? <><p className="form-notice success" role="status">{notice}</p><Link className="button button-primary form-button" to="/login">Go to login</Link></> : token ? <>
+          <form className="app-form" onSubmit={submit}>
+            <label>New password<input name="password" type="password" required minLength="8" maxLength="128" autoComplete="new-password" placeholder="At least 8 characters" /></label>
+            <label>Confirm new password<input name="confirmPassword" type="password" required minLength="8" maxLength="128" autoComplete="new-password" placeholder="Enter your new password again" /></label>
+            <button className="button button-primary form-button" type="submit" disabled={submitting} aria-busy={submitting}><AuthButtonContent submitting={submitting} loadingLabel="Updating password…" label="Reset password" /></button>
+          </form>
+          {notice && <p className={`form-notice ${noticeType}`} role={noticeType === "success" ? "status" : "alert"}>{notice}</p>}
+        </> : <p className="form-notice error" role="alert">This reset link is invalid or expired. <Link to="/forgot-password">Request a new link</Link>.</p>}
+        {!success && <p className="auth-switch"><Link to="/login">Back to login</Link></p>}
+      </section>
+    </div>
+    {submitting && <AuthScreenLoader message="Updating your password…" />}
+  </main>;
+}
 
 export function AuthDialog({ onClose, onSuccess }) {
   const [mode, setMode] = useState("login");
@@ -135,13 +216,15 @@ export function AuthDialog({ onClose, onSuccess }) {
         {mode === "register" && <><label>Full name<input name="name" required minLength="2" maxLength="100" placeholder="Your full name" /></label><label>Student number<input name="studentNumber" required placeholder="e.g. 202412345" /></label></>}
         <label>CvSU email<input name="email" type="email" required placeholder="name@cvsu.edu.ph" /></label>
         <label>Password<input name="password" type="password" required minLength="8" placeholder="At least 8 characters" /></label>
+        {mode === "login" && <div className="form-inline"><label><input name="rememberMe" type="checkbox" /> Remember me</label></div>}
         {mode === "register" && <label>Confirm password<input name="confirmPassword" type="password" required minLength="8" placeholder="Enter your password again" /></label>}
-        <button className="button button-primary form-button" disabled={submitting}>{submitting ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}</button>
+        <button className="button button-primary form-button" disabled={submitting} aria-busy={submitting}><AuthButtonContent submitting={submitting} loadingLabel={mode === "login" ? "Signing in…" : "Creating account…"} label={mode === "login" ? "Log in" : "Create account"} /></button>
       </form>
       {notice && <p className="form-notice" role="alert">{notice}</p>}
       <p className="auth-switch">{mode === "login" ? "New here?" : "Already have an account?"} <button type="button" className="auth-mode-link" onClick={() => { setNotice(""); setMode(mode === "login" ? "register" : "login"); }}>{mode === "login" ? "Create an account" : "Log in"}</button></p>
       <p className="auth-footer">Your account can buy, sell, and rent items.</p>
     </section>
+    {submitting && <AuthScreenLoader message={mode === "login" ? "Signing you in…" : "Creating your account…"} />}
   </div>;
 }
 
@@ -173,9 +256,10 @@ export function InlineLoginPage({ nextPath, onSuccess }) {
     {mode === "register" && <><label>Full name<input name="name" required minLength="2" maxLength="100" placeholder="Your full name" /></label><label>Student number<input name="studentNumber" required placeholder="e.g. 202412345" /></label></>}
     <label>CvSU email<input name="email" type="email" required placeholder="name@cvsu.edu.ph" /></label>
     <label>Password<input name="password" type="password" required minLength="8" placeholder="At least 8 characters" /></label>
+    {mode === "login" && <div className="form-inline"><label><input name="rememberMe" type="checkbox" /> Remember me</label></div>}
     {mode === "register" && <label>Confirm password<input name="confirmPassword" type="password" required minLength="8" placeholder="Enter your password again" /></label>}
-    <button className="button button-primary form-button" disabled={submitting}>{submitting ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}</button>
+    <button className="button button-primary form-button" disabled={submitting} aria-busy={submitting}><AuthButtonContent submitting={submitting} loadingLabel={mode === "login" ? "Signing in…" : "Creating account…"} label={mode === "login" ? "Log in" : "Create account"} /></button>
   </form>{notice && <p className="form-notice" role="alert">{notice}</p>}
   <p className="auth-switch">{mode === "login" ? "New here?" : "Already have an account?"} <button type="button" className="auth-mode-link" onClick={() => { setNotice(""); setMode(mode === "login" ? "register" : "login"); }}>{mode === "login" ? "Create an account" : "Log in"}</button></p>
-  <p className="auth-footer">Your profile stays inside the marketplace.</p></div></section>;
+  <p className="auth-footer">Your profile stays inside the marketplace.</p></div>{submitting && <AuthScreenLoader message={mode === "login" ? "Signing you in…" : "Creating your account…"} />}</section>;
 }

@@ -46,7 +46,7 @@ const campusBuildings = [
     },
   ];
 
-export default function CampusMap({ onLocationsChange, initialLocations = [] }) {
+export default function CampusMap({ onLocationsChange, initialLocations = [], className = "" }) {
   const campusPosition = [14.198758, 120.881493];
 
   const [locations, setLocations] = useState(initialLocations);
@@ -81,10 +81,10 @@ export default function CampusMap({ onLocationsChange, initialLocations = [] }) 
   };
 
   return (
-    <div>
+    <div className={className}>
       <div className="meetup-map-info">
-        <strong>Choose Meetup Locations</strong>
-        <p>Click the map to add possible meeting places.</p>
+        <strong>Campus map</strong>
+        <p>Click to add a location.</p>
 
         <span>
           {locations.length} / 6 locations selected

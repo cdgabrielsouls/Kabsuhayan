@@ -37,6 +37,23 @@ router.get("/", optionalAuth, async (req, res) => {
   }
 });
 
+// GET /api/products/seller/:sellerId — public, approved listings for a seller profile.
+router.get("/seller/:sellerId", async (req, res) => {
+  if (!validId(req.params.sellerId)) {
+    return res.status(400).json({ message: "Invalid seller ID" });
+  }
+
+  try {
+    const products = await Product.find({
+      sellerId: req.params.sellerId,
+      moderationStatus: "approved",
+    }).sort({ createdAt: -1 });
+    res.status(200).json(products);
+  } catch {
+    res.status(500).json({ message: "Failed to get seller listings" });
+  }
+});
+
 // GET /api/products/:id — isang product
 router.get("/:id", optionalAuth, async (req, res) => {
   if (!validId(req.params.id)) {
@@ -86,9 +103,15 @@ router.post("/", requireAuth, async (req, res) => {
       category,
       condition,
       imageUrl,
+      images,
       meetupLocations,
       availableMeetups,
     } = req.body;
+
+    if (images !== undefined && (!Array.isArray(images) || images.length > 6 || images.some((image) => typeof image !== "string"))) {
+      return res.status(400).json({ message: "A listing can include up to 6 valid photos." });
+    }
+    const listingImages = images === undefined ? (imageUrl ? [imageUrl] : []) : images;
 
     const product = await Product.create({
       title,
@@ -101,7 +124,8 @@ router.post("/", requireAuth, async (req, res) => {
       stock,
       category,
       condition,
-      imageUrl,
+      imageUrl: listingImages[0] || "",
+      images: listingImages,
       sellerName: req.user.name,
       sellerId: String(req.user._id),
       moderationStatus: "pending",
@@ -218,6 +242,7 @@ router.patch("/:id", requireAuth, async (req, res) => {
       "category",
       "condition",
       "imageUrl",
+      "images",
       "meetupLocations",
       "availableMeetups",
       "status",
@@ -229,6 +254,14 @@ router.patch("/:id", requireAuth, async (req, res) => {
       if (req.body[field] !== undefined) {
         updates[field] = req.body[field];
       }
+    }
+    if (req.body.images !== undefined && (!Array.isArray(req.body.images) || req.body.images.length > 6 || req.body.images.some((image) => typeof image !== "string"))) {
+      return res.status(400).json({ message: "A listing can include up to 6 valid photos." });
+    }
+    if (updates.images !== undefined) {
+      updates.imageUrl = updates.images[0] || "";
+    } else if (updates.imageUrl !== undefined) {
+      updates.images = updates.imageUrl ? [updates.imageUrl] : [];
     }
 
     const sellerEditedListing = req.user.role !== "admin" && Object.keys(updates).some((field) => field !== "status");

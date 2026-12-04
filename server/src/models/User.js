@@ -7,6 +7,8 @@ const userSchema = new mongoose.Schema(
     studentNumber: { type: String, trim: true, default: "" },
     campus: { type: String, trim: true, default: "Indang Main Campus" },
     passwordHash: { type: String, required: true, select: false },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
     role: { type: String, enum: ["user", "admin"], default: "user", index: true },
     status: { type: String, enum: ["active", "disabled"], default: "active", index: true },
   },

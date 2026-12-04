@@ -50,14 +50,17 @@ export function getAvailableMeetupTimes(slots, date) {
 
 export function getUpcomingMeetupDates(slots, now = new Date()) {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const end = new Date(start);
-  end.setDate(end.getDate() + 7);
   const toDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  const firstDate = toDateKey(start);
-  const lastDate = toDateKey(end);
 
   return [...new Set((slots || [])
-    .map(({ date }) => date)
-    .filter((date) => typeof date === "string" && date >= firstDate && date <= lastDate))]
+    .map((slot) => slot?.date)
+    .filter((date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= toDateKey(start)))]
     .sort();
+}
+
+export function formatMeetupDate(date) {
+  const parsedDate = new Date(`${date}T00:00:00`);
+  return Number.isNaN(parsedDate.getTime())
+    ? date
+    : parsedDate.toLocaleDateString("en-PH", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }

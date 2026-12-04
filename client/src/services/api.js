@@ -1,7 +1,16 @@
 const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
+const AUTH_STORAGE_KEYS = ["kabsuhayan-token", "kabsuhayan-user"];
+
+function getStoredAuthValue(key) {
+  return sessionStorage.getItem(key) || localStorage.getItem(key);
+}
+
+export function getAuthToken() {
+  return getStoredAuthValue("kabsuhayan-token");
+}
 
 async function request(path, options = {}) {
-  const token = sessionStorage.getItem("kabsuhayan-token");
+  const token = getAuthToken();
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
@@ -25,6 +34,11 @@ function withId(product) {
 
 export async function getProducts() {
   const products = await request("/products");
+  return products.map(withId);
+}
+
+export async function getSellerListings(sellerId) {
+  const products = await request(`/products/seller/${encodeURIComponent(sellerId)}`);
   return products.map(withId);
 }
 
@@ -54,9 +68,12 @@ export async function deleteProduct(id) {
   return request(`/products/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-function saveAuthSession(data) {
-  sessionStorage.setItem("kabsuhayan-token", data.token);
-  sessionStorage.setItem("kabsuhayan-user", JSON.stringify(data.user));
+function saveAuthSession(data, rememberMe = false) {
+  const storage = rememberMe ? localStorage : sessionStorage;
+  const otherStorage = rememberMe ? sessionStorage : localStorage;
+  AUTH_STORAGE_KEYS.forEach((key) => otherStorage.removeItem(key));
+  storage.setItem("kabsuhayan-token", data.token);
+  storage.setItem("kabsuhayan-user", JSON.stringify(data.user));
   return data;
 }
 
@@ -68,36 +85,53 @@ export async function registerAccount(account) {
   return saveAuthSession(data);
 }
 
-export async function loginAccount(credentials) {
+export async function loginAccount({ rememberMe = false, ...credentials }) {
   const data = await request("/auth/login", {
     method: "POST",
     body: JSON.stringify(credentials),
   });
-  return saveAuthSession(data);
+  return saveAuthSession(data, rememberMe);
+}
+
+export async function requestPasswordReset(email) {
+  return request("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPassword(token, password) {
+  return request("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ token, password }),
+  });
 }
 
 export function clearAuthSession() {
   sessionStorage.removeItem("kabsuhayan-token");
   sessionStorage.removeItem("kabsuhayan-user");
   sessionStorage.removeItem("kabsuhayan-demo-user");
+  localStorage.removeItem("kabsuhayan-token");
+  localStorage.removeItem("kabsuhayan-user");
+  localStorage.removeItem("kabsuhayan-demo-user");
 }
 
 export function getStoredUser() {
   try {
-    return JSON.parse(sessionStorage.getItem("kabsuhayan-user") || "null");
+    return JSON.parse(getStoredAuthValue("kabsuhayan-user") || "null");
   } catch {
     return null;
   }
 }
 
 export async function getCurrentUser() {
-  const token = sessionStorage.getItem("kabsuhayan-token");
+  const token = getAuthToken();
   if (!token) throw new Error("Please log in first.");
   return request("/auth/me", { headers: { Authorization: `Bearer ${token}` } });
 }
 
 export async function updateCurrentUser(updates) {
-  const token = sessionStorage.getItem("kabsuhayan-token");
+  const token = getAuthToken();
   if (!token) throw new Error("Please log in first.");
   return request("/auth/me", {
     method: "PATCH",

@@ -91,27 +91,36 @@ router.post("/", async (req, res) => {
         skipped.push({ productId, message: "Choose one of this seller’s saved meetup locations." });
         continue;
       }
-      const meetupDate = new Date(item.meetupDate);
-      if (!Number.isFinite(meetupDate.getTime()) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.meetupTime || ""))) {
-        skipped.push({ productId, message: "Choose a valid meetup date and time." });
-        continue;
-      }
-      if (meetupDate < new Date(new Date().toDateString())) {
-        skipped.push({ productId, message: "Meetup date must be today or later." });
-        continue;
-      }
-      const validSellerSlot = (product.availableMeetups || []).some((slot) => {
-        if (slot.date !== String(item.meetupDate).slice(0, 10)) return false;
-        if (slot.startTime && slot.endTime) {
-          return /^([01]\d|2[0-3]):(00|30)$/.test(String(item.meetupTime))
-            && String(item.meetupTime) >= slot.startTime
-            && String(item.meetupTime) <= slot.endTime;
+      const arrangeInChat = item.meetupSchedule === "chat";
+      let meetupDate = null;
+      let meetupTime = "";
+      if (!arrangeInChat) {
+        const meetupDateKey = String(item.meetupDate || "").slice(0, 10);
+        meetupDate = new Date(item.meetupDate);
+        if (!Number.isFinite(meetupDate.getTime()) || !/^\d{4}-\d{2}-\d{2}$/.test(meetupDateKey) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.meetupTime || ""))) {
+          skipped.push({ productId, message: "Choose a valid meetup date and time." });
+          continue;
         }
-        return slot.time === String(item.meetupTime);
-      });
-      if (!validSellerSlot) {
-        skipped.push({ productId, message: "Choose one of the seller’s available meetup dates and times." });
-        continue;
+        const today = new Date();
+        const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+        if (meetupDateKey < todayKey) {
+          skipped.push({ productId, message: "Meetup date must be today or later." });
+          continue;
+        }
+        const validSellerSlot = (product.availableMeetups || []).some((slot) => {
+          if (slot.date !== meetupDateKey) return false;
+          if (slot.startTime && slot.endTime) {
+            return /^([01]\d|2[0-3]):(00|30)$/.test(String(item.meetupTime))
+              && String(item.meetupTime) >= slot.startTime
+              && String(item.meetupTime) <= slot.endTime;
+          }
+          return slot.time === String(item.meetupTime);
+        });
+        if (!validSellerSlot) {
+          skipped.push({ productId, message: "Choose one of the seller’s available meetup dates and times." });
+          continue;
+        }
+        meetupTime = String(item.meetupTime);
       }
 
       reservedProduct = await Product.findOne({ _id: product._id, status: "available", stock: { $gte: quantity } });
@@ -138,15 +147,16 @@ router.post("/", async (req, res) => {
         orderStatus: "Pending",
         meetupLocation: meetup.name,
         meetupCoordinates: { latitude: Number(meetup.latitude), longitude: Number(meetup.longitude) },
+        meetupSchedule: arrangeInChat ? "chat" : "seller_availability",
         meetupDate,
-        meetupTime: String(item.meetupTime),
+        meetupTime,
         rentalDays: offerType === "rent" ? item.rentalDays : null,
-        returnDate: offerType === "rent" ? new Date(meetupDate.getTime() + item.rentalDays * 86400000) : null,
+        returnDate: offerType === "rent" && meetupDate ? new Date(meetupDate.getTime() + item.rentalDays * 86400000) : null,
       });
       created.push(serialize(order));
       await Promise.all([
-        createNotification({ userId: req.user._id, type: "order_placed", title: "Order placed", message: `${product.title} request sent. Waiting for seller confirmation.`, link: "/app/orders" }),
-        createNotification({ userId: product.sellerId, type: "new_order", title: "New order request", message: `${req.user.name} requested ${product.title} for ${meetup.name} on ${meetupDate.toLocaleDateString("en-PH")} at ${item.meetupTime}.`, link: "/app/orders" }),
+        createNotification({ userId: req.user._id, type: "order_placed", title: "Order placed", message: arrangeInChat ? `${product.title} request sent. Contact the seller in chat to agree on a meet-up date.` : `${product.title} request sent. Waiting for seller confirmation.`, link: "/app/orders" }),
+        createNotification({ userId: product.sellerId, type: "new_order", title: "New order request", message: arrangeInChat ? `${req.user.name} requested ${product.title} and wants to arrange a meet-up date in chat.` : `${req.user.name} requested ${product.title} for ${meetup.name} on ${meetupDate.toLocaleDateString("en-PH")} at ${meetupTime}.`, link: "/app/orders" }),
       ]).catch(() => {});
     } catch (error) {
       if (error.name === "ValidationError") {
@@ -258,6 +268,9 @@ router.patch("/:id", async (req, res) => {
       if (!Number.isFinite(date.getTime()) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(meetupTime || ""))) return res.status(400).json({ message: "Choose a valid meetup date and time." });
       order.meetupDate = date;
       order.meetupTime = meetupTime;
+      if (order.offerType === "rent" && order.rentalDays) {
+        order.returnDate = new Date(date.getTime() + order.rentalDays * 86400000);
+      }
     }
 
     await order.save();

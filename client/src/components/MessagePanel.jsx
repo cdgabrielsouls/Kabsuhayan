@@ -96,12 +96,33 @@ export default function MessagePanel({ profile }) {
     return [...grouped.values()].sort((a, b) => new Date(b.lastMessage.createdAt) - new Date(a.lastMessage.createdAt));
   }, [messages, profile.id]);
 
-  const selectedConversation = conversations.find((item) =>
+  const hasSelection = Boolean(selected.otherUserId && selected.productId);
+  const visibleConversations = useMemo(() => {
+    const selectedExists = conversations.some((item) =>
+      item.otherUserId === selected.otherUserId && item.productId === selected.productId
+    );
+    const items = conversations.map((item) =>
+      item.otherUserId === selected.otherUserId && item.productId === selected.productId && threadInfo?.product?.title
+        ? { ...item, productTitle: threadInfo.product.title }
+        : item
+    );
+    if (!hasSelection || selectedExists || !threadInfo?.product) return items;
+
+    return [{
+      key: `${selected.productId}:${[String(profile.id), selected.otherUserId].sort().join(":")}`,
+      otherUserId: selected.otherUserId,
+      otherName: threadInfo.otherUser?.name || "Student",
+      productId: selected.productId,
+      productTitle: threadInfo.product.title,
+      lastMessage: thread[thread.length - 1] || null,
+      unread: 0,
+    }, ...items];
+  }, [conversations, hasSelection, profile.id, selected.otherUserId, selected.productId, thread, threadInfo]);
+  const selectedConversation = visibleConversations.find((item) =>
     item.otherUserId === selected.otherUserId && item.productId === selected.productId
   );
   const otherName = threadInfo?.otherUser?.name || selectedConversation?.otherName || "Conversation";
   const productTitle = threadInfo?.product?.title || selectedConversation?.productTitle || "listing";
-  const hasSelection = Boolean(selected.otherUserId && selected.productId);
 
   const openConversation = (conversation) => {
     setSelected({ otherUserId: conversation.otherUserId, productId: conversation.productId });
@@ -136,10 +157,10 @@ export default function MessagePanel({ profile }) {
 
   return <div className={`messages-panel ${hasSelection ? "has-selection" : ""}`}>
     <aside className="conversation-list">
-      <div className="conversation-list-heading"><div><p className="eyebrow">YOUR INBOX</p><h2>Conversations</h2></div><span>{conversations.length}</span></div>
-      {loading ? <p className="messages-list-empty">Loading messages…</p> : conversations.length ? conversations.map((conversation) => <button type="button" className={`conversation-item ${selected.otherUserId === conversation.otherUserId && selected.productId === conversation.productId ? "active" : ""}`} key={conversation.key} onClick={() => openConversation(conversation)}>
-        <span className="conversation-avatar">{conversation.otherName?.[0]?.toUpperCase() || "S"}</span>
-        <span className="conversation-copy"><strong>{conversation.otherName}</strong><small>{conversation.productTitle}</small><small>{conversation.lastMessage.body}</small></span>
+      <div className="conversation-list-heading"><div><p className="eyebrow">YOUR INBOX</p><h2>Conversations</h2></div><span>{visibleConversations.length}</span></div>
+      {loading && !visibleConversations.length ? <p className="messages-list-empty">Loading messages…</p> : visibleConversations.length ? visibleConversations.map((conversation) => <button type="button" className={`conversation-item ${selected.otherUserId === conversation.otherUserId && selected.productId === conversation.productId ? "active" : ""}`} key={conversation.key} onClick={() => openConversation(conversation)}>
+        <span className="conversation-avatar">{conversation.productTitle?.[0]?.toUpperCase() || conversation.otherName?.[0]?.toUpperCase() || "S"}</span>
+        <span className="conversation-copy"><strong title={conversation.productTitle || "Listing conversation"}>{conversation.productTitle || "Listing conversation"}</strong><small className="conversation-person">with {conversation.otherName}</small><small className="conversation-preview">{conversation.lastMessage?.body || "Start a conversation about this item"}</small></span>
         {conversation.unread > 0 && <span className="conversation-unread">{conversation.unread}</span>}
       </button>) : <div className="messages-list-empty"><span className="messages-empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-3.5-.7L4 20l1.2-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7z" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg></span><h3>No messages yet</h3><p>Open a listing and message its seller to start a conversation.</p><Link className="button button-secondary" to="/app/marketplace">Browse items</Link></div>}
     </aside>

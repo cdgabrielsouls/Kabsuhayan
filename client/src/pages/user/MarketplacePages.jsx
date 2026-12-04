@@ -5,7 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import ProductCard from "../../components/ProductCard";
 import MapLayers from "../../components/MapLayers";
-import { formatMeetupTime, getAvailableMeetupTimes, getListingStock, getOfferPrice, getOfferTypes, getUpcomingMeetupDates } from "../../data/productUtils";
+import { formatMeetupDate, formatMeetupTime, getAvailableMeetupTimes, getListingStock, getOfferPrice, getOfferTypes, getUpcomingMeetupDates } from "../../data/productUtils";
 import { getProductReviews, submitListingReport } from "../../services/api";
 
 const categories = ["Books", "Uniforms", "Electronics", "School supplies", "Others"];
@@ -167,11 +167,12 @@ export function CartPage({ directCheckout = false }) {
   const checkout = async () => {
     for (const item of selectedItems) {
       const detail = checkoutDetails[item.key] || {};
-      if (!getUpcomingMeetupDates(item.product.availableMeetups).includes(detail.meetupDate)) {
-        setNotice(`Choose a meetup date from today through the next 7 days for ${item.product.title}.`);
+      const arrangeInChat = detail.meetupDate === "custom";
+      if (!arrangeInChat && !getUpcomingMeetupDates(item.product.availableMeetups).includes(detail.meetupDate)) {
+        setNotice(`Choose one of the dates selected by the seller for ${item.product.title}.`);
         return;
       }
-      if (!detail.meetupLocationId || !detail.meetupSlotId || (item.offerType === "rent" && (!Number.isInteger(Number(detail.rentalDays)) || Number(detail.rentalDays) < 1))) {
+      if (!detail.meetupLocationId || (!arrangeInChat && !detail.meetupSlotId) || (item.offerType === "rent" && (!Number.isInteger(Number(detail.rentalDays)) || Number(detail.rentalDays) < 1))) {
         setNotice(`Choose a seller meetup location${item.offerType === "rent" ? " and rental duration" : ""} for ${item.product.title}.`);
         return;
       }
@@ -185,7 +186,8 @@ export function CartPage({ directCheckout = false }) {
       return;
     }
     if (result.addedCount) {
-      setNotice(`${result.addedCount} ${result.addedCount === 1 ? "order request was" : "order requests were"} sent. Waiting for seller confirmation.`);
+      const customScheduleRequested = selectedItems.some((item) => checkoutDetails[item.key]?.meetupDate === "custom");
+      setNotice(`${result.addedCount} ${result.addedCount === 1 ? "order request was" : "order requests were"} sent. Waiting for seller confirmation.${customScheduleRequested ? " Use Contact seller in Orders to agree on a meet-up date." : ""}`);
       if (directCheckout) setOrderPlaced(true);
       else setSelectedKeys([]);
     } else {
@@ -224,8 +226,8 @@ export function CartPage({ directCheckout = false }) {
                 </> : <p className="form-notice">This listing has no saved meet-up locations. Ask the seller to update the listing.</p>}
                 <h3>Meet-up schedule</h3>
                 <div className="cart-meetup-options">
-                  <label>Preferred date<select value={checkoutDetails[key]?.meetupDate || ""} onChange={(event) => { const date = event.target.value; const time = getAvailableMeetupTimes(product.availableMeetups, date)[0] || ""; updateCheckoutDetail(key, "meetupDate", date); updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", date && time ? `${date}-${time}` : ""); }} required><option value="">Select date</option>{getUpcomingMeetupDates(product.availableMeetups).map((date) => <option key={date} value={date}>{date}</option>)}</select></label>
-                  <label>Preferred time<select value={checkoutDetails[key]?.meetupTime || ""} onChange={(event) => { const time = event.target.value; updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", checkoutDetails[key]?.meetupDate && time ? `${checkoutDetails[key].meetupDate}-${time}` : ""); }} required><option value="">Select time</option>{getAvailableMeetupTimes(product.availableMeetups, checkoutDetails[key]?.meetupDate).map((time) => <option key={time} value={time}>{formatMeetupTime(time)}</option>)}</select></label>
+                  <label>Preferred date<select value={checkoutDetails[key]?.meetupDate || ""} onChange={(event) => { const date = event.target.value; const time = getAvailableMeetupTimes(product.availableMeetups, date)[0] || ""; updateCheckoutDetail(key, "meetupDate", date); updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", date && time ? `${date}-${time}` : ""); }} required><option value="">Select date</option>{getUpcomingMeetupDates(product.availableMeetups).map((date) => <option key={date} value={date}>{formatMeetupDate(date)}</option>)}<option value="custom">Arrange date in chat</option></select></label>
+                  <label>Preferred time<select value={checkoutDetails[key]?.meetupTime || ""} disabled={checkoutDetails[key]?.meetupDate === "custom"} onChange={(event) => { const time = event.target.value; updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", checkoutDetails[key]?.meetupDate && time ? `${checkoutDetails[key].meetupDate}-${time}` : ""); }} required={checkoutDetails[key]?.meetupDate !== "custom"}><option value="">{checkoutDetails[key]?.meetupDate === "custom" ? "Arrange in chat" : "Select time"}</option>{getAvailableMeetupTimes(product.availableMeetups, checkoutDetails[key]?.meetupDate).map((time) => <option key={time} value={time}>{formatMeetupTime(time)}</option>)}</select></label>
                   {offerType === "rent" && <label>Rental duration (days)<input type="number" min="1" step="1" value={checkoutDetails[key]?.rentalDays || ""} onChange={(event) => updateCheckoutDetail(key, "rentalDays", Number(event.target.value))} required /></label>}
                 </div>
               </div>
@@ -293,19 +295,23 @@ export function OrdersPage() {
       <div className="order-list">{visibleOrders.map((order) => {
         const isSeller = String(order.sellerId) === String(profile.id);
         const reviewDraft = reviewDrafts[order.orderId] || { rating: 0, review: "" };
+        const scheduleDraft = scheduleDrafts[order.orderId] || {};
+        const meetupDateDraft = scheduleDraft.date ?? (order.meetupDate ? new Date(order.meetupDate).toISOString().slice(0, 10) : "");
+        const meetupTimeDraft = scheduleDraft.time ?? order.meetupTime ?? "";
         const canReview = !isSeller && (order.orderStatus === "Completed" || (order.orderStatus === "To review" && order.offerType === "buy"));
         return <article className="order-card" key={order.orderId}>
           <div className={`order-photo ${order.photoTone || "tone-paper"}`}>{order.imageUrl ? <img src={order.imageUrl} alt={order.title} /> : <span>{order.symbol || "▱"}</span>}</div>
           <div className="order-main"><div className="order-title-row"><div><span className={`order-type-badge ${order.offerType}`}>{order.offerType === "rent" ? "Rent" : "Buy"}</span><h2>{order.title}</h2></div><strong className="order-price">₱{(Number(order.transactionPrice ?? order.price) * Number(order.quantity || 1)).toLocaleString("en-PH")}<small>{order.quantity || 1} × ₱{Number(order.transactionPrice ?? order.price).toLocaleString("en-PH")}{order.offerType === "rent" ? " / day" : ""}</small></strong></div>
             <p className="order-seller">Order #{String(order.orderId).slice(-8).toUpperCase()} · {isSeller ? `Buyer: ${order.buyerName}` : `Seller: ${order.sellerName}`} · {new Date(order.createdAt || order.orderedAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" })}</p>
             <p className="order-seller">Payment: Cash on meet-up · {order.paymentStatus || "Pending"}</p>
-            <p className="order-seller">Meet-up: {order.meetupLocation} · {order.meetupDate ? new Date(order.meetupDate).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" }) : "Schedule pending"} {order.meetupTime}</p>
+            <p className="order-seller">Meet-up: {order.meetupLocation} · {order.meetupDate ? new Date(order.meetupDate).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" }) : order.meetupSchedule === "chat" ? "Date to be arranged in chat" : "Schedule pending"} {order.meetupTime}</p>
             {order.offerType === "rent" && <p className="order-seller">Rental: {order.rentalDays || "—"} day(s) · Return by {order.returnDate ? new Date(order.returnDate).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" }) : "to be arranged"}</p>}
             <span className="order-status"><i />{order.orderStatus}</span>
             <div className="transaction-complete-row"><button type="button" className="button button-secondary" onClick={() => setShowDetails((current) => ({ ...current, [order.orderId]: !current[order.orderId] }))}>{showDetails[order.orderId] ? "Hide order details" : "View order details / pinned location"}</button><Link className="button button-secondary" to={`/app/messages?with=${isSeller ? order.buyerId : order.sellerId}&product=${order.productId}`}>{isSeller ? "Contact buyer" : "Contact seller"}</Link></div>
-            {isSeller && ["Pending", "Confirmed"].includes(order.orderStatus) && <details className="order-reschedule"><summary>Reschedule meet-up</summary><div><input type="date" min={new Date().toISOString().slice(0, 10)} value={scheduleDrafts[order.orderId]?.date ?? (order.meetupDate ? new Date(order.meetupDate).toISOString().slice(0, 10) : "")} onChange={(event) => setScheduleDrafts((current) => ({ ...current, [order.orderId]: { ...current[order.orderId], date: event.target.value } }))} /><input type="time" value={scheduleDrafts[order.orderId]?.time ?? order.meetupTime ?? ""} onChange={(event) => setScheduleDrafts((current) => ({ ...current, [order.orderId]: { ...current[order.orderId], time: event.target.value } }))} /><button className="button button-secondary" type="button" onClick={async () => { const draft = scheduleDrafts[order.orderId] || {}; const saved = await updateOrder(order.orderId, { meetupDate: draft.date || order.meetupDate, meetupTime: draft.time || order.meetupTime }); if (saved) setScheduleDrafts((current) => ({ ...current, [order.orderId]: undefined })); }}>Save schedule</button></div></details>}
+            {isSeller && ["Pending", "Confirmed"].includes(order.orderStatus) && <details className="order-reschedule"><summary>{order.meetupSchedule === "chat" && !order.meetupDate ? "Set agreed meet-up" : "Reschedule meet-up"}</summary><div><input type="date" min={new Date().toISOString().slice(0, 10)} value={meetupDateDraft} onChange={(event) => setScheduleDrafts((current) => ({ ...current, [order.orderId]: { ...current[order.orderId], date: event.target.value } }))} /><input type="time" value={meetupTimeDraft} onChange={(event) => setScheduleDrafts((current) => ({ ...current, [order.orderId]: { ...current[order.orderId], time: event.target.value } }))} /><button className="button button-secondary" type="button" disabled={!meetupDateDraft || !meetupTimeDraft} onClick={async () => { const saved = await updateOrder(order.orderId, { meetupDate: meetupDateDraft, meetupTime: meetupTimeDraft }); if (saved) setScheduleDrafts((current) => ({ ...current, [order.orderId]: undefined })); }}>Save schedule</button></div></details>}
             {isSeller && order.orderStatus === "Pending" && <div className="transaction-complete-row"><button className="button button-primary" type="button" onClick={() => updateOrder(order.orderId, { orderStatus: "Confirmed" })}>Confirm order</button><button className="button button-secondary" type="button" onClick={() => updateOrder(order.orderId, { orderStatus: "Cancelled" })}>Decline</button></div>}
-            {isSeller && order.orderStatus === "Confirmed" && <div className="transaction-complete-row"><button className="button button-primary" type="button" onClick={() => updateOrder(order.orderId, { orderStatus: "Awaiting meet-up" })}>Ready for meet-up</button><small>Payment: Cash on meet-up</small></div>}
+            {isSeller && order.orderStatus === "Confirmed" && <div className="transaction-complete-row"><button className="button button-primary" type="button" disabled={!order.meetupDate || !order.meetupTime} onClick={() => updateOrder(order.orderId, { orderStatus: "Awaiting meet-up" })}>Ready for meet-up</button><small>Payment: Cash on meet-up</small></div>}
+            {isSeller && order.orderStatus === "Confirmed" && (!order.meetupDate || !order.meetupTime) && <p className="field-hint">Agree on a date with the buyer in chat and save the schedule before the meet-up.</p>}
             {!isSeller && order.orderStatus === "Awaiting meet-up" && order.offerType === "buy" && <div className="transaction-complete-row"><button className="button button-primary" type="button" onClick={() => updateOrder(order.orderId, { orderStatus: "To review" })}>Confirm item received</button></div>}
             {!isSeller && order.orderStatus === "Awaiting meet-up" && order.offerType === "rent" && <p className="field-hint">Meet the seller to pick up your rental.</p>}
             {isSeller && order.orderStatus === "Awaiting meet-up" && order.offerType === "rent" && <div className="transaction-complete-row"><button className="button button-primary" type="button" onClick={() => updateOrder(order.orderId, { orderStatus: "Rental ongoing" })}>Confirm handover</button></div>}
@@ -346,10 +352,12 @@ export function ProductDetailsPage() {
   const [reportReason, setReportReason] = useState("Misleading listing");
   const [reportDetails, setReportDetails] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const navigate = useNavigate();
   const product = listings.find((item) => item.id === id);
   useEffect(() => {
     if (!product?.id) return undefined;
+    setActivePhotoIndex(0);
     let active = true;
     getProductReviews(product.id).then((items) => { if (active) setReviews(items); }).catch(() => {});
     return () => { active = false; };
@@ -363,6 +371,11 @@ export function ProductDetailsPage() {
   const unavailableLabel = rentalUnavailable
     ? "Currently unavailable"
     : product.condition === "New" ? "Out of stock" : "Sold out";
+  const productPhotos = Array.isArray(product.images) && product.images.length
+    ? product.images.slice(0, 6)
+    : product.imageUrl ? [product.imageUrl] : [];
+  const selectedPhotoIndex = productPhotos[activePhotoIndex] ? activePhotoIndex : 0;
+  const activePhoto = productPhotos[selectedPhotoIndex];
 
   const addItem = (offerType) => {
     if (unavailable) {
@@ -407,9 +420,10 @@ export function ProductDetailsPage() {
     <div className="details-grid product-detail-layout">
       <div className="product-gallery">
         <div className={`product-main-image ${product.photoTone || "tone-paper"}`}>
-          {product.imageUrl ? <img src={product.imageUrl} alt={product.title} /> : <div className="product-image-placeholder"><span>{product.symbol || "▱"}</span><small>{product.category || "Campus item"}</small></div>}
+          {activePhoto ? <img src={activePhoto} alt={`${product.title} photo ${selectedPhotoIndex + 1}`} /> : <div className="product-image-placeholder"><span>{product.symbol || "▱"}</span><small>{product.category || "Campus item"}</small></div>}
           <span className="product-image-tag">{offers.length > 1 ? "For sale + rent" : offers[0] === "rent" ? "For rent" : "For sale"}</span>
         </div>
+        {productPhotos.length > 1 && <div className="product-gallery-thumbnails" role="group" aria-label="Product photos">{productPhotos.map((photo, index) => <button key={`${product.id}-photo-${index}`} type="button" className={index === selectedPhotoIndex ? "active" : ""} aria-label={`Show photo ${index + 1}`} aria-pressed={index === selectedPhotoIndex} onClick={() => setActivePhotoIndex(index)}><img src={photo} alt="" /></button>)}</div>}
         <div className="product-gallery-caption"><span>Listed by a CvSU student</span><span>Indang Main Campus</span></div>
       </div>
       <div className="details-copy product-purchase-panel">
@@ -421,7 +435,7 @@ export function ProductDetailsPage() {
         <section className="product-reviews"><div className="product-reviews-heading"><h2>Ratings &amp; reviews</h2><strong>{product.ratingCount ? `★ ${Number(product.ratingAverage).toFixed(1)} · ${product.ratingCount} ${product.ratingCount === 1 ? "review" : "reviews"}` : "No ratings yet"}</strong></div>
           {reviews.length ? <div className="product-review-list">{reviews.map((review) => <article key={`${review._id}-${review.reviewedAt}`}><div><b>{review.buyerName || "Student buyer"}</b><span className="review-stars">{"★".repeat(review.buyerRating)}{"☆".repeat(5 - review.buyerRating)}</span></div>{review.buyerReview && <p>{review.buyerReview}</p>}<small>{review.reviewedAt ? new Date(review.reviewedAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" }) : "Verified order"}</small></article>)}</div> : <p className="field-hint">Reviews from buyers will appear here after their orders are received.</p>}
         </section>
-        <div className="seller-card"><span className="person-mark">{product.sellerName?.[0] || "S"}</span><span><small>Seller</small><b>{product.sellerName}</b><em>CvSU student · Indang Main Campus</em></span><span className="seller-arrow" aria-hidden="true">›</span></div>
+        <Link className="seller-card" to={`/app/sellers/${product.sellerId}`}><span className="person-mark">{product.sellerName?.[0] || "S"}</span><span><small>Seller</small><b>{product.sellerName}</b><em>CvSU student · Indang Main Campus</em></span><span className="seller-arrow" aria-hidden="true">›</span></Link>
         <div className="product-shop-actions">
         {isSeller ? (
   <div className="details-actions">

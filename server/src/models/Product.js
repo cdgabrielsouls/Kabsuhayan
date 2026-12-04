@@ -46,6 +46,14 @@ const productSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    images: {
+      type: [{ type: String, trim: true }],
+      default: [],
+      validate: {
+        validator: (images) => images.length <= 6,
+        message: "A listing can include up to 6 photos.",
+      },
+    },
     sellerName: {
       type: String,
       required: [true, "Seller name is required"],

@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 import { Brand } from "./PublicPages";
-import { getStoredUser } from "../../services/api";
+import { getAuthToken, getStoredUser } from "../../services/api";
 import "./LandingPage.css";
 
 export default function LandingPage() {
-  const isLoggedIn = Boolean(sessionStorage.getItem("kabsuhayan-token"));
+  const isLoggedIn = Boolean(getAuthToken());
   const account = getStoredUser();
   return (
     <div className="landing-page">
@@ -51,7 +51,7 @@ export default function LandingPage() {
               <span>CVSU · INDANG</span>
             </div>
             <div className="landing-poster-center">
-              <img className="landing-poster-mark" src="/favicon.svg" alt="" />
+              <img className="landing-poster-mark" src="/kabsuhayan-icon.png" alt="" />
               <span className="landing-poster-index">01</span>
             </div>
             <div className="landing-poster-bottom">
