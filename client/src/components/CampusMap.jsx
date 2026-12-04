@@ -4,7 +4,6 @@ import L from "leaflet";
 
 import {
   MapContainer,
-  TileLayer,
   Marker,
   Popup,
   useMapEvents,
@@ -12,6 +11,7 @@ import {
 
 import "leaflet/dist/leaflet.css";
 import "./CampusMap.css";
+import MapLayers from "./MapLayers";
 
 function MapClickHandler({ onSelect }) {
   useMapEvents({
@@ -105,17 +105,7 @@ export default function CampusMap({ onLocationsChange, initialLocations = [] }) 
           className="campus-map"
         >
         
-        <TileLayer
-  attribution='Imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community'
-  url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-  maxZoom={19}
-/>
-
-<TileLayer
-  attribution="Labels &copy; Esri"
-  url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
-  maxZoom={19}
-/>
+          <MapLayers defaultLayer="satellite" />
 
 {campusBuildings.map((building) => (
   <Marker

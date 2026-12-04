@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { loginAccount, registerAccount } from "../../services/api";
 
 export function Brand({ to = "/" }) {
-  return <Link className="wordmark" to={to}><span className="wordmark-dot">K</span><span>Kabsu<b>Hayan</b><small>Indang Main Campus</small></span></Link>;
+  return <Link className="wordmark" to={to}><img className="wordmark-icon" src="/favicon.svg" alt="" /><span>Kabsu<b>Hayan</b><small>Indang Main Campus</small></span></Link>;
 }
 
 function accountFields(form) {

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
-import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { MapContainer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import ProductCard from "../../components/ProductCard";
-import { formatMeetupTime, getAvailableMeetupTimes, getListingStock, getOfferPrice, getOfferTypes } from "../../data/productUtils";
+import MapLayers from "../../components/MapLayers";
+import { formatMeetupTime, getAvailableMeetupTimes, getListingStock, getOfferPrice, getOfferTypes, getUpcomingMeetupDates } from "../../data/productUtils";
 import { getProductReviews, submitListingReport } from "../../services/api";
 
 const categories = ["Books", "Uniforms", "Electronics", "School supplies", "Others"];
@@ -12,7 +13,7 @@ const categories = ["Books", "Uniforms", "Electronics", "School supplies", "Othe
 function CheckoutMeetupMap({ locations, selectedId, onSelect }) {
   const center = locations.length ? [Number(locations[0].latitude), Number(locations[0].longitude)] : [14.198758, 120.881493];
   return <MapContainer center={center} zoom={16} scrollWheelZoom className="checkout-meetup-map">
-    <TileLayer attribution="&copy; OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+    <MapLayers />
     {locations.map((location, index) => {
       const id = String(location._id || location.id || location.name);
       return <Marker key={id} position={[Number(location.latitude), Number(location.longitude)]} icon={L.divIcon({ className: `checkout-pin ${id === selectedId ? "selected" : ""}`, html: `<span>${index + 1}</span>`, iconSize: [30, 36], iconAnchor: [15, 30] })} eventHandlers={{ click: () => onSelect(id) }}>
@@ -41,7 +42,7 @@ export function HomePage() {
   return <MarketplacePage isHome />;
 }
 
-export function MarketplacePage({ isHome = false }) {
+export function MarketplacePage({ isHome = true }) {
   const { query, favorites, toggleFavorite, listingType, setListingType, listings, getStock, listingsLoading, listingError, profile } = useOutletContext();
   const [category, setCategory] = useState("All categories");
   const [maximumPrice, setMaximumPrice] = useState("");
@@ -71,20 +72,30 @@ export function MarketplacePage({ isHome = false }) {
     <section className={`market-page ${isHome ? "is-home" : ""}`}>
       <div className={`market-heading ${isHome ? "shop-hero" : ""}`}>
         <div>
-          <p className="eyebrow">{isHome ? "THE CAMPUS MARKETPLACE" : "INDANG MAIN CAMPUS"}</p>
+          <p className="eyebrow">{isHome ? "STUDENT-TO-STUDENT MARKETPLACE" : "INDANG MAIN CAMPUS"}</p>
           <h1>{isHome ? <>Good finds, <span>close to campus.</span></> : "Marketplace"}</h1>
-          <p className="page-intro">{isHome ? "Shop useful finds from fellow CvSU students, all in one place." : "Browse listings from fellow CvSU students."}</p>
+          <p className="page-intro">{isHome ? "Find your next campus essential, shared by students like you." : "Browse listings from fellow CvSU students."}</p>
+          {isHome && <div className="shop-hero-actions">
+            <Link className="button button-secondary post-link" to="/app/profile/new">Post an item <span aria-hidden="true">↗</span></Link>
+            <span>Buy, sell &amp; rent around campus</span>
+          </div>}
         </div>
-        <div className="market-heading-actions"><Link className="button button-secondary post-link" to="/app/profile/new">Post an item</Link></div>
+        {isHome && <div className="shop-hero-art" aria-hidden="true">
+          <div className="shop-hero-orbit" />
+          <div className="shop-hero-item shop-hero-book"><CategoryIcon index={0} /></div>
+          <div className="shop-hero-item shop-hero-shirt"><CategoryIcon index={1} /></div>
+          <div className="shop-hero-item shop-hero-phone"><CategoryIcon index={2} /></div>
+          <span className="shop-hero-sparkle">✳</span>
+        </div>}
       </div>
 
-      <div className="filter-section"><p>FILTER LISTING TYPE</p><div className="listing-filter" aria-label="Listing type">
+      <div className="filter-section"><p>Browse listings</p><div className="listing-filter" aria-label="Listing type">
         {[ ["all", "All items"], ["sale", "Buy items"], ["rent", "Rental items"] ].map(([id, label]) => (
           <button key={id} className={listingType === id ? "selected" : ""} onClick={() => setListingType(id)}><ListingTypeIcon type={id} />{label}</button>
         ))}
       </div></div>
 
-      <div className="category-heading"><h2>Categories</h2><button className="text-link" onClick={() => setCategory("All categories")}>Clear</button></div>
+      <div className="category-heading"><h2>Explore categories</h2>{category !== "All categories" && <button className="text-link" onClick={() => setCategory("All categories")}>Clear</button>}</div>
       <div className="category-row">
         {categories.map((name, index) => (
           <button key={name} className={`category-tile category-${index} ${category === name ? "selected" : ""}`} onClick={() => setCategory(category === name ? "All categories" : name)}>
@@ -93,12 +104,18 @@ export function MarketplacePage({ isHome = false }) {
         ))}
       </div>
 
-      <div className="results-heading"><div><h2>{isHome ? "Picked for campus life" : "Shop all listings"}</h2><small>{products.length} {products.length === 1 ? "item" : "items"} available</small></div>
+      <div className="results-heading"><div><h2>{isHome ? "Featured picks" : "Shop all listings"}</h2><small>{products.length} {products.length === 1 ? "item" : "items"} available</small></div>
         <div className="result-controls"><label>Up to ₱<input type="number" min="0" value={maximumPrice} onChange={(event) => setMaximumPrice(event.target.value)} placeholder="Any price" /></label><select aria-label="Sort listings" value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
       </div>
 
-      {listingError && <p className="form-notice" role="alert">Could not connect to the database: {listingError}. Make sure the server and MongoDB are running.</p>}
-      {listingsLoading ? <p className="empty-state">Loading listings…</p> : products.length ? <div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} isFavorite={favorites.includes(product.id)} onToggleFavorite={toggleFavorite} showFavorite={!profile?.id || String(product.sellerId) !== String(profile.id)} />)}</div> : <div className="empty-state"><h2>No listings yet</h2><p>Be the first to post. You can list a book, uniform, or school supply.</p><Link className="button button-primary" to="/app/profile/new">Post a listing</Link></div>}
+      {listingError && <p className="market-error-note" role="alert"><span aria-hidden="true">!</span> Could not load listings. {listingError} Make sure the server and MongoDB are running.</p>}
+      {listingsLoading ? <p className="empty-state">Loading listings…</p> : products.length ? <div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} isFavorite={favorites.includes(product.id)} onToggleFavorite={toggleFavorite} showFavorite={!profile?.id || String(product.sellerId) !== String(profile.id)} />)}</div> : <div className={`empty-state marketplace-empty ${listingError ? "has-error" : ""}`}>
+        <div className="market-empty-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 18h28l-2.5 23h-23L10 18Z" /><path d="M17 19v-5a7 7 0 0 1 14 0v5M19 27c2 2 8 2 10 0" /><path d="m36 7 1.5 3.5L41 12l-3.5 1.5L36 17l-1.5-3.5L31 12l3.5-1.5L36 7Z" /></svg></div>
+        <p className="eyebrow">{listingError ? "MARKETPLACE UNAVAILABLE" : "YOUR NEXT FIND STARTS HERE"}</p>
+        <h2>{listingError ? "We couldn’t load the listings" : "No listings just yet"}</h2>
+        <p>{listingError ? "Please check your connection and try again in a little while." : "Be the first to share something useful with the campus community."}</p>
+        {!listingError && <Link className="button button-primary" to="/app/profile/new">Post the first item <span aria-hidden="true">↗</span></Link>}
+      </div>}
     </section>
   );
 }
@@ -119,8 +136,16 @@ export function CartPage({ directCheckout = false }) {
   const [checkingOut, setCheckingOut] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [checkoutDetails, setCheckoutDetails] = useState({});
+  const [dateRefresh, setDateRefresh] = useState(0);
   const directProductId = directCheckout ? searchParams.get("productId") : "";
   const directProduct = listings.find((listing) => String(listing.id) === String(directProductId));
+
+  useEffect(() => {
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const timer = window.setTimeout(() => setDateRefresh((current) => current + 1), nextMidnight.getTime() - now.getTime());
+    return () => window.clearTimeout(timer);
+  }, [dateRefresh]);
 
   const items = directCheckout
     ? directProduct && searchParams.get("offerType") === "buy"
@@ -142,6 +167,10 @@ export function CartPage({ directCheckout = false }) {
   const checkout = async () => {
     for (const item of selectedItems) {
       const detail = checkoutDetails[item.key] || {};
+      if (!getUpcomingMeetupDates(item.product.availableMeetups).includes(detail.meetupDate)) {
+        setNotice(`Choose a meetup date from today through the next 7 days for ${item.product.title}.`);
+        return;
+      }
       if (!detail.meetupLocationId || !detail.meetupSlotId || (item.offerType === "rent" && (!Number.isInteger(Number(detail.rentalDays)) || Number(detail.rentalDays) < 1))) {
         setNotice(`Choose a seller meetup location${item.offerType === "rent" ? " and rental duration" : ""} for ${item.product.title}.`);
         return;
@@ -195,7 +224,7 @@ export function CartPage({ directCheckout = false }) {
                 </> : <p className="form-notice">This listing has no saved meet-up locations. Ask the seller to update the listing.</p>}
                 <h3>Meet-up schedule</h3>
                 <div className="cart-meetup-options">
-                  <label>Preferred date<select value={checkoutDetails[key]?.meetupDate || ""} onChange={(event) => { const date = event.target.value; const time = getAvailableMeetupTimes(product.availableMeetups, date)[0] || ""; updateCheckoutDetail(key, "meetupDate", date); updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", date && time ? `${date}-${time}` : ""); }} required><option value="">Select date</option>{[...new Set((product.availableMeetups || []).map((slot) => slot.date))].map((date) => <option key={date} value={date}>{date}</option>)}</select></label>
+                  <label>Preferred date<select value={checkoutDetails[key]?.meetupDate || ""} onChange={(event) => { const date = event.target.value; const time = getAvailableMeetupTimes(product.availableMeetups, date)[0] || ""; updateCheckoutDetail(key, "meetupDate", date); updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", date && time ? `${date}-${time}` : ""); }} required><option value="">Select date</option>{getUpcomingMeetupDates(product.availableMeetups).map((date) => <option key={date} value={date}>{date}</option>)}</select></label>
                   <label>Preferred time<select value={checkoutDetails[key]?.meetupTime || ""} onChange={(event) => { const time = event.target.value; updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", checkoutDetails[key]?.meetupDate && time ? `${checkoutDetails[key].meetupDate}-${time}` : ""); }} required><option value="">Select time</option>{getAvailableMeetupTimes(product.availableMeetups, checkoutDetails[key]?.meetupDate).map((time) => <option key={time} value={time}>{formatMeetupTime(time)}</option>)}</select></label>
                   {offerType === "rent" && <label>Rental duration (days)<input type="number" min="1" step="1" value={checkoutDetails[key]?.rentalDays || ""} onChange={(event) => updateCheckoutDetail(key, "rentalDays", Number(event.target.value))} required /></label>}
                 </div>
@@ -299,7 +328,7 @@ export function OrdersPage() {
               </>}
             </section>}
             {showDetails[order.orderId] && <div className="meetup-card"><div className="meetup-heading"><span className="map-pin-icon">⌖</span><div><b>Selected seller meet-up location</b><small>{order.meetupLocation}</small></div></div>
-              {Number.isFinite(Number(order.meetupCoordinates?.latitude)) && Number.isFinite(Number(order.meetupCoordinates?.longitude)) && <MapContainer center={[Number(order.meetupCoordinates.latitude), Number(order.meetupCoordinates.longitude)]} zoom={17} scrollWheelZoom className="order-location-map"><TileLayer attribution="&copy; OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" /><Marker position={[Number(order.meetupCoordinates.latitude), Number(order.meetupCoordinates.longitude)]}><Popup>{order.meetupLocation}</Popup></Marker></MapContainer>}
+              {Number.isFinite(Number(order.meetupCoordinates?.latitude)) && Number.isFinite(Number(order.meetupCoordinates?.longitude)) && <MapContainer center={[Number(order.meetupCoordinates.latitude), Number(order.meetupCoordinates.longitude)]} zoom={17} scrollWheelZoom className="order-location-map"><MapLayers /><Marker position={[Number(order.meetupCoordinates.latitude), Number(order.meetupCoordinates.longitude)]}><Popup>{order.meetupLocation}</Popup></Marker></MapContainer>}
             </div>}
           </div>
         </article>;

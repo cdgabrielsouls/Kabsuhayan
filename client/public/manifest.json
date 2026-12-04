@@ -5,6 +5,14 @@
     "start_url": "/",
     "scope": "/",
     "display": "standalone",
-    "background_color": "#1b3a6b",
-    "theme_color": "#1b3a6b"
+    "background_color": "#f4f6f1",
+    "theme_color": "#12602f",
+    "icons": [
+        {
+            "src": "/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
   }

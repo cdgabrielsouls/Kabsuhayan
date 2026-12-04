@@ -47,3 +47,17 @@ export function getAvailableMeetupTimes(slots, date) {
   });
   return meetupTimeOptions.filter(({ value }) => available.has(value)).map(({ value }) => value);
 }
+
+export function getUpcomingMeetupDates(slots, now = new Date()) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(start);
+  end.setDate(end.getDate() + 7);
+  const toDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const firstDate = toDateKey(start);
+  const lastDate = toDateKey(end);
+
+  return [...new Set((slots || [])
+    .map(({ date }) => date)
+    .filter((date) => typeof date === "string" && date >= firstDate && date <= lastDate))]
+    .sort();
+}

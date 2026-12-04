@@ -51,7 +51,7 @@ export default function LandingPage() {
               <span>CVSU · INDANG</span>
             </div>
             <div className="landing-poster-center">
-              <span className="landing-poster-mark" aria-hidden="true">K</span>
+              <img className="landing-poster-mark" src="/favicon.svg" alt="" />
               <span className="landing-poster-index">01</span>
             </div>
             <div className="landing-poster-bottom">
