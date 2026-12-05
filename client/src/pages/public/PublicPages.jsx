@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { loginAccount, registerAccount, requestPasswordReset, resetPassword } from "../../services/api";
+import { loginAccount, registerAccount, requestPasswordReset, resetPassword, resetPasswordWithCode } from "../../services/api";
 
 export function Brand({ to = "/" }) {
   return <Link className="wordmark" to={to}><img className="wordmark-icon" src="/kabsuhayan-icon.png" alt="" /><span>Kabsu<b>Hayan</b><small>Indang Main Campus</small></span></Link>;
@@ -75,12 +75,6 @@ function AuthPage({ mode, title, intro }) {
     }
     setSubmitting(true);
     try {
-      if (mode === "forgot") {
-        const response = await requestPasswordReset(String(form.get("email") || ""));
-        setNotice(response.message);
-        setNoticeType("success");
-        return;
-      }
       await submitAccount(mode, form);
       navigate(next, { replace: true });
     } catch (error) {
@@ -110,7 +104,7 @@ function AuthPage({ mode, title, intro }) {
             {!["verify", "forgot"].includes(mode) && <label>Password<input name="password" type="password" required minLength="8" placeholder="At least 8 characters" /></label>}
             {mode === "register" && <label>Confirm password<input name="confirmPassword" type="password" required minLength="8" placeholder="Enter your password again" /></label>}
             {mode === "login" && <div className="form-inline"><label><input name="rememberMe" type="checkbox" /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>}
-            <button className="button button-primary form-button" disabled={submitting} aria-busy={submitting}><AuthButtonContent submitting={submitting} loadingLabel={mode === "login" ? "Signing in…" : mode === "forgot" ? "Sending reset link…" : "Creating account…"} label={mode === "login" ? "Log in" : mode === "register" ? "Create account" : mode === "verify" ? "Verify email" : "Send reset link"} /></button>
+            <button className="button button-primary form-button" disabled={submitting} aria-busy={submitting}><AuthButtonContent submitting={submitting} loadingLabel={mode === "login" ? "Signing in…" : "Creating account…"} label={mode === "login" ? "Log in" : mode === "register" ? "Create account" : "Verify email"} /></button>
           </form>
           {notice && <p className={`form-notice ${noticeType}`} role={noticeType === "success" ? "status" : "alert"}>{notice}</p>}
           <p className="auth-switch">
@@ -122,7 +116,7 @@ function AuthPage({ mode, title, intro }) {
           <p className="auth-footer">Your account can buy, sell, and rent items.</p>
         </section>
       </div>
-      {submitting && <AuthScreenLoader message={mode === "login" ? "Signing you in…" : mode === "forgot" ? "Sending reset link…" : "Creating your account…"} />}
+      {submitting && <AuthScreenLoader message={mode === "login" ? "Signing you in…" : "Creating your account…"} />}
     </main>
   );
 }
@@ -130,7 +124,92 @@ function AuthPage({ mode, title, intro }) {
 export function LoginPage() { return <AuthPage mode="login" title="Welcome back" intro="Log in with your CvSU student account." />; }
 export function RegisterPage() { return <AuthPage mode="register" title="Create your account" intro="Use one account to browse, sell, or rent items." />; }
 export function VerifyEmailPage() { return <AuthPage mode="verify" title="Check your email" intro="Email verification is not available yet." />; }
-export function ForgotPasswordPage() { return <AuthPage mode="forgot" title="Reset your password" intro="Enter your email and we’ll send you a secure reset link." />; }
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [noticeType, setNoticeType] = useState("error");
+  const [submitting, setSubmitting] = useState(false);
+
+  const sendCode = async (targetEmail) => {
+    setSubmitting(true);
+    setNotice("");
+    setNoticeType("error");
+    try {
+      const response = await requestPasswordReset(targetEmail);
+      setEmail(targetEmail);
+      setCodeSent(true);
+      setNotice(response.message);
+      setNoticeType("success");
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    if (!codeSent) {
+      await sendCode(String(form.get("email") || "").trim());
+      return;
+    }
+
+    const password = String(form.get("password") || "");
+    if (password !== form.get("confirmPassword")) {
+      setNotice("Your passwords do not match.");
+      setNoticeType("error");
+      return;
+    }
+
+    setSubmitting(true);
+    setNotice("");
+    setNoticeType("error");
+    try {
+      const response = await resetPasswordWithCode(email, String(form.get("code") || "").trim(), password);
+      setNotice(response.message);
+      setNoticeType("success");
+      setSuccess(true);
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return <main className="auth-page auth-page-forgot">
+    <div className="auth-layout">
+      <AuthArtworkPanel />
+      <section className="auth-panel">
+        <p className="eyebrow">CvSU STUDENT ACCOUNT</p>
+        <h1>{success ? "Password updated" : "Reset your password"}</h1>
+        <p className="auth-intro">{success ? "Your password has been changed." : codeSent ? "Enter the six-digit code sent to your email and choose a new password." : "Enter your email and we’ll send you a six-digit verification code."}</p>
+        {success ? <Link className="button button-primary form-button" to="/login">Go to login</Link> : <form className="app-form" onSubmit={submit}>
+          {!codeSent
+            ? <label>Email<input name="email" type="email" required maxLength="254" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@cvsu.edu.ph" /></label>
+            : <>
+              <label>Email<input type="email" value={email} readOnly /></label>
+              <label>Verification code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required placeholder="Enter your 6-digit code" /></label>
+              <label>New password<input name="password" type="password" required minLength="8" maxLength="128" autoComplete="new-password" placeholder="At least 8 characters" /></label>
+              <label>Confirm new password<input name="confirmPassword" type="password" required minLength="8" maxLength="128" autoComplete="new-password" placeholder="Enter your new password again" /></label>
+            </>}
+          <button className="button button-primary form-button" type="submit" disabled={submitting} aria-busy={submitting}>
+            <AuthButtonContent submitting={submitting} loadingLabel={codeSent ? "Updating password…" : "Sending code…"} label={codeSent ? "Change password" : "Send verification code"} />
+          </button>
+          {codeSent && <div className="form-inline">
+            <button type="button" className="auth-mode-link" disabled={submitting} onClick={() => sendCode(email)}>Resend code</button>
+            <button type="button" className="auth-mode-link" disabled={submitting} onClick={() => { setCodeSent(false); setNotice(""); }}>Change email</button>
+          </div>}
+        </form>}
+        {notice && <p className={`form-notice ${noticeType}`} role={noticeType === "success" ? "status" : "alert"}>{notice}</p>}
+        {!success && <p className="auth-switch"><Link to="/login">Back to login</Link></p>}
+      </section>
+    </div>
+    {submitting && <AuthScreenLoader message={codeSent ? "Updating your password…" : "Sending verification code…"} />}
+  </main>;
+}
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();

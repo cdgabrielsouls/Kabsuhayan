@@ -2,7 +2,7 @@ const express = require("express");
 const crypto = require("crypto");
 const User = require("../models/User");
 const { hashPassword, verifyPassword, signToken } = require("../utils/auth");
-const { isEmailConfigured, sendPasswordResetEmail } = require("../utils/email");
+const { isEmailConfigured, sendPasswordResetCodeEmail } = require("../utils/email");
 const { requireAuth } = require("../middleware/requireAuth");
 
 const router = express.Router();
@@ -78,41 +78,38 @@ router.post("/forgot-password", async (req, res) => {
     return res.status(503).json({ message: "Password reset email is not configured. Please contact support." });
   }
 
-  let clientUrl;
-  try {
-    clientUrl = new URL(process.env.CLIENT_URL || "http://localhost:5173");
-    if (!["http:", "https:"].includes(clientUrl.protocol)) throw new Error("CLIENT_URL must use HTTP or HTTPS.");
-  } catch {
-    return res.status(500).json({ message: "Password reset links are not configured correctly." });
-  }
-
   const genericResponse = {
-    message: "If an account exists for that email, a password reset link will be sent.",
+    message: "If an account exists for that email, a password reset code will be sent.",
   };
 
   try {
     const user = await User.findOne({ email, status: "active" });
     if (!user) return res.status(200).json(genericResponse);
 
-    const token = crypto.randomBytes(32).toString("base64url");
-    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
     await User.updateOne(
       { _id: user._id },
-      { $set: { passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt } }
+      {
+        $set: {
+          passwordResetCodeHash: codeHash,
+          passwordResetCodeExpiresAt: expiresAt,
+          passwordResetCodeAttempts: 0,
+        },
+        $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 },
+      }
     );
 
-    const resetUrl = new URL("/reset-password", clientUrl);
-    resetUrl.searchParams.set("token", token);
     try {
-      await sendPasswordResetEmail(email, resetUrl.toString());
+      await sendPasswordResetCodeEmail(email, code);
     } catch (error) {
       await User.updateOne(
-        { _id: user._id, passwordResetTokenHash: tokenHash },
-        { $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 } }
+        { _id: user._id, passwordResetCodeHash: codeHash },
+        { $unset: { passwordResetCodeHash: 1, passwordResetCodeExpiresAt: 1, passwordResetCodeAttempts: 1 } }
       );
       console.error("Password reset email delivery failed:", error.message);
-      return res.status(503).json({ message: "Could not send the reset email. Please try again later." });
+      return res.status(503).json({ message: "Could not send the verification code. Please try again later." });
     }
 
     return res.status(200).json(genericResponse);
@@ -125,8 +122,14 @@ router.post("/forgot-password", async (req, res) => {
 // POST /api/auth/reset-password
 router.post("/reset-password", async (req, res) => {
   const token = String(req.body.token || "");
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const code = String(req.body.code || "");
   const password = req.body.password;
-  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+  const useCode = Boolean(email || code);
+  if (useCode && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !/^\d{6}$/.test(code))) {
+    return res.status(400).json({ message: "The verification code is invalid or expired." });
+  }
+  if (!useCode && !/^[A-Za-z0-9_-]{43}$/.test(token)) {
     return res.status(400).json({ message: "This password reset link is invalid or expired." });
   }
   if (typeof password !== "string" || password.length < 8 || password.length > 128) {
@@ -134,6 +137,56 @@ router.post("/reset-password", async (req, res) => {
   }
 
   try {
+    if (useCode) {
+      const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+      const now = new Date();
+      const codeRequest = await User.findOne({
+        email,
+        status: "active",
+        passwordResetCodeHash: codeHash,
+        passwordResetCodeExpiresAt: { $gt: now },
+        passwordResetCodeAttempts: { $lt: 5 },
+      }).select("_id");
+      if (!codeRequest) {
+        await User.updateOne(
+          {
+            email,
+            status: "active",
+            passwordResetCodeExpiresAt: { $gt: now },
+            passwordResetCodeAttempts: { $lt: 5 },
+          },
+          { $inc: { passwordResetCodeAttempts: 1 } }
+        );
+        return res.status(400).json({ message: "The verification code is invalid or expired." });
+      }
+
+      const passwordHash = await hashPassword(password);
+      const updatedUser = await User.findOneAndUpdate(
+        {
+          email,
+          status: "active",
+          passwordResetCodeHash: codeHash,
+          passwordResetCodeExpiresAt: { $gt: now },
+          passwordResetCodeAttempts: { $lt: 5 },
+        },
+        {
+          $set: { passwordHash },
+          $unset: {
+            passwordResetCodeHash: 1,
+            passwordResetCodeExpiresAt: 1,
+            passwordResetCodeAttempts: 1,
+            passwordResetTokenHash: 1,
+            passwordResetExpiresAt: 1,
+          },
+        },
+        { new: false }
+      );
+      if (!updatedUser) {
+        return res.status(400).json({ message: "The verification code is invalid or expired." });
+      }
+      return res.status(200).json({ message: "Password reset. You can now sign in." });
+    }
+
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const now = new Date();
     const resetQuery = {
@@ -149,7 +202,13 @@ router.post("/reset-password", async (req, res) => {
       { ...resetQuery, _id: user._id },
       {
         $set: { passwordHash },
-        $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 },
+        $unset: {
+          passwordResetTokenHash: 1,
+          passwordResetExpiresAt: 1,
+          passwordResetCodeHash: 1,
+          passwordResetCodeExpiresAt: 1,
+          passwordResetCodeAttempts: 1,
+        },
       },
       { new: false }
     );

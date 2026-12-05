@@ -107,6 +107,13 @@ export async function resetPassword(token, password) {
   });
 }
 
+export async function resetPasswordWithCode(email, code, password) {
+  return request("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ email, code, password }),
+  });
+}
+
 export function clearAuthSession() {
   sessionStorage.removeItem("kabsuhayan-token");
   sessionStorage.removeItem("kabsuhayan-user");
