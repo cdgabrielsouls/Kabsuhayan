@@ -27,11 +27,11 @@ export default function LandingPage() {
             </p>
             <h1 id="landing-title">
               A marketplace for
-              <span> campus life.</span>
+              <span> Kabsuhenyos.</span>
             </h1>
             <p className="landing-description">
-              Find books, uniforms, and school essentials from fellow CvSU Indang
-              students. Buy, sell, or rent what you need.
+              Need a book, uniform, or school essential? Find one from a fellow
+              Kabsuhenyo—or pass along something you no longer use.
             </p>
             <div className="landing-actions">
               <Link to="/app/marketplace" className="landing-primary">
@@ -42,7 +42,7 @@ export default function LandingPage() {
               </Link>
               {!isLoggedIn && <Link to="/register" className="landing-secondary">Create an account</Link>}
             </div>
-            <p className="landing-note">For students at CvSU Indang.</p>
+            <p className="landing-note">Made for CvSU Indang students.</p>
           </section>
 
           <aside className="landing-poster" aria-label="KabsuHayan campus marketplace">
@@ -63,7 +63,7 @@ export default function LandingPage() {
 
         <footer className="landing-footer">
           <span>© 2026 KabsuHayan · CvSU Indang Main Campus</span>
-          <span>Campus marketplace</span>
+          <span>Buy · Sell · Rent around campus</span>
         </footer>
       </div>
     </div>

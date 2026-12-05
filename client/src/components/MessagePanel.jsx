@@ -162,7 +162,7 @@ export default function MessagePanel({ profile }) {
         <span className="conversation-avatar">{conversation.productTitle?.[0]?.toUpperCase() || conversation.otherName?.[0]?.toUpperCase() || "S"}</span>
         <span className="conversation-copy"><strong title={conversation.productTitle || "Listing conversation"}>{conversation.productTitle || "Listing conversation"}</strong><small className="conversation-person">with {conversation.otherName}</small><small className="conversation-preview">{conversation.lastMessage?.body || "Start a conversation about this item"}</small></span>
         {conversation.unread > 0 && <span className="conversation-unread">{conversation.unread}</span>}
-      </button>) : <div className="messages-list-empty"><span className="messages-empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-3.5-.7L4 20l1.2-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7z" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg></span><h3>No messages yet</h3><p>Open a listing and message its seller to start a conversation.</p><Link className="button button-secondary" to="/app/marketplace">Browse items</Link></div>}
+      </button>) : <div className="messages-list-empty"><span className="messages-empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-3.5-.7L4 20l1.2-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7z" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg></span><h3>No chats yet</h3><p>Open a listing and ask the seller a question.</p><Link className="button button-secondary" to="/app/marketplace">Browse items</Link></div>}
     </aside>
 
     <section className="message-thread" aria-label="Message conversation">
@@ -182,7 +182,7 @@ export default function MessagePanel({ profile }) {
           <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2000} placeholder="Write a message…" aria-label="Write a message" />
           <button className="button button-primary" type="submit" disabled={!draft.trim() || sending} aria-label={sending ? "Sending message" : "Send message"}>{sending ? "Sending…" : <><span>Send</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 14-7-4 14-3-6-7-1ZM12 13l7-8" /></svg></>}</button>
         </form>
-      </> : <div className="empty-state messages-empty"><span className="messages-empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-3.5-.7L4 20l1.2-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7z" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg></span><h2>Select a conversation</h2><p>Choose a conversation or open a listing to message its seller.</p></div>}
+      </> : <div className="empty-state messages-empty"><span className="messages-empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-3.5-.7L4 20l1.2-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7z" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg></span><h2>Pick a chat</h2><p>Choose someone from the list, or start from one of their listings.</p></div>}
     </section>
   </div>;
 }

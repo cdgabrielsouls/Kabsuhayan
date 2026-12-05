@@ -67,7 +67,7 @@ function ListingModeration() {
 
   return <section className="admin-panel">
     <div className="admin-panel-heading">
-      <div><h2>Listing moderation</h2><p>Approve a listing before it appears in the marketplace.</p></div>
+      <div><h2>Listings to review</h2><p>Give each post a quick look before it goes live.</p></div>
       <select aria-label="Filter listing review status" value={status} onChange={(event) => setStatus(event.target.value)}>
         <option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
       </select>
@@ -135,7 +135,7 @@ function AdminOverview() {
     {loading ? <div className="admin-empty-state"><p>Loading dashboard…</p></div> : summary && <>
       <div className="admin-stats-grid">{metrics.map(([label, value, to, icon]) => <Link className="admin-stat-card" to={to} key={label}><span className={`admin-module-icon ${icon}`}><AdminIcon name={icon} /></span><span><small>{label}</small><strong>{value}</strong></span><span className="admin-module-arrow" aria-hidden="true">↗</span></Link>)}</div>
       <section className="admin-panel">
-        <div className="admin-panel-heading"><div><h2>Recent activity</h2><p>New listings and student updates.</p></div><button type="button" className="admin-refresh-button" onClick={() => { setLoading(true); setRefreshKey((key) => key + 1); }}>Refresh</button></div>
+        <div className="admin-panel-heading"><div><h2>What’s new</h2><p>Recent posts and updates from students.</p></div><button type="button" className="admin-refresh-button" onClick={() => { setLoading(true); setRefreshKey((key) => key + 1); }}>Refresh</button></div>
         {activity.length ? <div className="admin-activity-list">{activity.map((item) => <Link className="admin-activity-item" key={item._id} to={item.link || "/admin/listings"}><span className="admin-activity-dot" /><span><strong>{item.title}</strong><small>{item.message}</small></span><time>{new Date(item.createdAt).toLocaleDateString("en-PH", { day: "numeric", month: "short" })}</time></Link>)}</div> : <EmptyState title="No activity yet" message="Listing submissions and reports will show here." />}
       </section>
     </>}
@@ -184,7 +184,7 @@ function AdminStudents() {
   });
 
   return <><section className="admin-panel">
-    <div className="admin-panel-heading"><div><h2>Student accounts</h2><p>Search accounts and manage access.</p></div><button type="button" className="admin-refresh-button" onClick={loadUsers}>Refresh</button></div>
+    <div className="admin-panel-heading"><div><h2>Student accounts</h2><p>Find a student or update their account.</p></div><button type="button" className="admin-refresh-button" onClick={loadUsers}>Refresh</button></div>
     <div className="admin-table-tools"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email, or student number" aria-label="Search student accounts" /><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter accounts by status"><option value="all">All statuses</option><option value="active">Active</option><option value="disabled">Disabled</option></select><span>{filtered.length} accounts</span></div>
     {error && <p className="form-notice" role="alert">{error}</p>}
     {loading ? <div className="admin-empty-state"><p>Loading accounts…</p></div> : !filtered.length ? <EmptyState title="No matching accounts" message="Try another search or status filter." /> : <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Student</th><th>Campus ID</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>{filtered.map((user) => <tr key={user.id}>
@@ -221,7 +221,7 @@ function AdminReports() {
   };
 
   return <section className="admin-panel">
-    <div className="admin-panel-heading"><div><h2>Student reports</h2><p>Review reports about listings and marketplace activity.</p></div><select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter reports"><option value="open">Open</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div>
+    <div className="admin-panel-heading"><div><h2>Reports from students</h2><p>Take a look at reports about listings and campus activity.</p></div><select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter reports"><option value="open">Open</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div>
     {error && <p className="form-notice" role="alert">{error}</p>}
     {loading ? <div className="admin-empty-state"><p>Loading reports…</p></div> : !reports.length ? <EmptyState title={`No ${status} reports`} message="Reports submitted by students will appear here." /> : <div className="admin-report-list">{reports.map((report) => <article className="admin-report-card" key={report._id}>
       <div className="admin-review-topline"><span className={`admin-account-status ${report.status}`}>{report.status}</span><time>{new Date(report.createdAt).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })}</time></div>
@@ -255,19 +255,21 @@ export default function AdminPages() {
         </nav>
 
         <section className="admin-content">
-          <div className="admin-page-heading"><div><p className="admin-breadcrumb">Admin <span>/</span> {heading}</p><h1>{heading}</h1></div></div>
+          <div key={location.pathname} className="page-transition">
+            <div className="admin-page-heading"><div><p className="admin-breadcrumb">Admin <span>/</span> {heading}</p><h1>{heading}</h1></div></div>
 
-          {section === "overview" && <>
-            <section className="admin-welcome-card">
-              <div><p className="eyebrow">KABSUHAYAN · INDANG MAIN CAMPUS</p><h2>Manage your campus marketplace</h2><p>Live account, listing, and report activity.</p></div>
-              <span className="admin-welcome-mark" aria-hidden="true"><AdminIcon name="overview" /></span>
-            </section>
-            <AdminOverview />
-          </>}
+            {section === "overview" && <>
+              <section className="admin-welcome-card">
+                <div><p className="eyebrow">KABSUHAYAN · INDANG MAIN CAMPUS</p><h2>Here’s what’s happening</h2><p>New listings, student accounts, and reports.</p></div>
+                <span className="admin-welcome-mark" aria-hidden="true"><AdminIcon name="overview" /></span>
+              </section>
+              <AdminOverview />
+            </>}
 
-          {section === "students" && <AdminStudents />}
-          {section === "listings" && <ListingModeration />}
-          {section === "reports" && <AdminReports />}
+            {section === "students" && <AdminStudents />}
+            {section === "listings" && <ListingModeration />}
+            {section === "reports" && <AdminReports />}
+          </div>
         </section>
       </div>
     </main>

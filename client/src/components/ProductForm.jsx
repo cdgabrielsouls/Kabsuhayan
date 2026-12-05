@@ -243,8 +243,8 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
       <section className="listing-details-panel">
         <header className="listing-form-header">
           <div>
-            <p className="eyebrow">{initialValues.id ? "UPDATE YOUR LISTING" : "CAMPUS MARKETPLACE"}</p>
-            <h2>{initialValues.id ? "Edit listing" : "Post an item"}</h2>
+            <p className="eyebrow">{initialValues.id ? "YOUR LISTING" : "SELL OR RENT ON CAMPUS"}</p>
+            <h2>{initialValues.id ? "Update your listing" : "List an item"}</h2>
           </div>
           <button className="quiet-button" type="button" onClick={onCancel}>Cancel</button>
         </header>
@@ -291,7 +291,7 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
         <section className="listing-settings-section" aria-label="Meetup settings">
           <article className="listing-setting-card">
             <div>
-              <h3>Seller availability</h3>
+              <h3>When can you meet?</h3>
               <p>{availableMeetups.length ? `${availableMeetups.length} time${availableMeetups.length === 1 ? "" : "s"} added` : "Not set"}</p>
             </div>
             <button className="listing-setting-action" type="button" onClick={() => setActiveDialog("availability")}>
@@ -300,7 +300,7 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
           </article>
           <article className="listing-setting-card">
             <div>
-              <h3>Meetup locations</h3>
+              <h3>Where can you meet?</h3>
               <p>{meetupLocations.length ? `${meetupLocations.length} selected` : "Not set"}</p>
             </div>
             <button className="listing-setting-action" type="button" onClick={() => setActiveDialog("locations")}>
@@ -318,7 +318,7 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
         <div className="listing-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveDialog(null); }}>
           <section className="listing-dialog availability-dialog" role="dialog" aria-modal="true" aria-labelledby="availability-dialog-title">
             <header className="listing-dialog-header">
-              <div><h2 id="availability-dialog-title">Seller availability</h2><p>Add dates and time ranges.</p></div>
+              <div><h2 id="availability-dialog-title">When are you free?</h2><p>Add a date and time that works for you.</p></div>
               <button type="button" className="listing-dialog-close" onClick={() => setActiveDialog(null)} aria-label="Close availability">×</button>
             </header>
             <div className="availability-dialog-content">
@@ -342,7 +342,7 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
         <div className="listing-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveDialog(null); }}>
           <section className="listing-dialog location-dialog" role="dialog" aria-modal="true" aria-labelledby="location-dialog-title">
             <header className="listing-dialog-header">
-              <div><h2 id="location-dialog-title">Meetup locations</h2><p>Select 2 to 6 spots and label them.</p></div>
+              <div><h2 id="location-dialog-title">Pick meet-up spots</h2><p>Choose and label 2 to 6 places that are easy to find.</p></div>
               <button type="button" className="listing-dialog-close" onClick={() => setActiveDialog(null)} aria-label="Close meetup locations">×</button>
             </header>
             <CampusMap className="campus-map-editor" initialLocations={meetupLocations} onLocationsChange={setMeetupLocations} />

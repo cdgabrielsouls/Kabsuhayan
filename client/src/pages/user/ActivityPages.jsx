@@ -82,10 +82,10 @@ export function SwipePage() {
     ? `translateX(${exitDirection === "right" ? "115%" : "-115%"}) rotate(${exitDirection === "right" ? "14deg" : "-14deg"})`
     : `translateX(${dragOffset}px) rotate(${Math.max(-12, Math.min(12, dragOffset / 24))}deg)`;
 
-  if (!item) return <section className="swipe-page"><div className="empty-state"><h1>No listings to swipe yet</h1><p>New listings will appear here when students post them.</p><Link className="button button-primary" to="/app/profile/new">Post a listing</Link></div></section>;
+  if (!item) return <section className="swipe-page"><div className="empty-state"><h1>Nothing to swipe through yet</h1><p>Check back when someone posts a new listing.</p><Link className="button button-primary" to="/app/profile/new">Post a listing</Link></div></section>;
 
   return <section className="swipe-page">
-    <div className="swipe-banner"><div><h1>SWIPE &amp; DISCOVER</h1><p>Find items or swipe left to skip</p></div><Link to="/app/profile/favorites" className="saved-count">♥ {favorites.length} Saved</Link></div>
+    <div className="swipe-banner"><div><h1>Take a look around</h1><p>Swipe past it, save it for later, or message the seller.</p></div><Link to="/app/profile/favorites" className="saved-count">♥ {favorites.length} Saved</Link></div>
     <div className="swipe-card-stage">
       <button className="swipe-arrow swipe-arrow-left" onClick={previous} aria-label="Previous item"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg></button>
       <div className={`swipe-card ${detailsOpen ? "details-open" : ""} ${isDragging ? "is-dragging" : ""}`} style={{ transform: cardTransform, transition: isDragging ? "none" : "transform 220ms ease, opacity 220ms ease", opacity: exitDirection ? 0 : 1 }}>
@@ -121,5 +121,5 @@ export function SwipePage() {
 
 export function MessagesPage() {
   const { profile } = useOutletContext();
-  return <section className="messages-page"><p className="eyebrow">YOUR INBOX</p><h1>Messages</h1><p className="page-intro">Message a student to ask about a listing or arrange a campus meetup.</p><MessagePanel profile={profile} /></section>;
+  return <section className="messages-page"><p className="eyebrow">YOUR INBOX</p><h1>Your messages</h1><p className="page-intro">Ask about a listing or figure out a meet-up with the seller here.</p><MessagePanel profile={profile} /></section>;
 }

@@ -46,8 +46,8 @@ function AuthArtworkPanel() {
     <Brand />
     <div className="auth-campus-copy">
       <p className="auth-campus-kicker">CvSU Indang Main Campus</p>
-      <h2>A little easier<br />on campus.</h2>
-      <p>Find, sell, and rent with fellow students.</p>
+      <h2>Need something for class?<br />Start here.</h2>
+      <p>Buy, sell, or rent with fellow Kabsuhenyos.</p>
     </div>
     <div className="auth-campus-bottom">
       <span>CVSU · INDANG</span>
@@ -90,7 +90,7 @@ function AuthPage({ mode, title, intro }) {
         <AuthArtworkPanel />
 
         <section className="auth-panel">
-          <p className="eyebrow">CvSU STUDENT ACCOUNT</p>
+          <p className="eyebrow">YOUR CVSU ACCOUNT</p>
           <h1>{title}</h1>
           <p className="auth-intro">{intro}</p>
           <form className="app-form" onSubmit={submit}>
@@ -113,7 +113,7 @@ function AuthPage({ mode, title, intro }) {
               {mode === "login" ? "Create an account" : "Log in"}
             </Link>
           </p>
-          <p className="auth-footer">Your account can buy, sell, and rent items.</p>
+          <p className="auth-footer">Buy, sell, and rent with other CvSU Indang students.</p>
         </section>
       </div>
       {submitting && <AuthScreenLoader message={mode === "login" ? "Signing you in…" : "Creating your account…"} />}
@@ -121,9 +121,9 @@ function AuthPage({ mode, title, intro }) {
   );
 }
 
-export function LoginPage() { return <AuthPage mode="login" title="Welcome back" intro="Log in with your CvSU student account." />; }
-export function RegisterPage() { return <AuthPage mode="register" title="Create your account" intro="Use one account to browse, sell, or rent items." />; }
-export function VerifyEmailPage() { return <AuthPage mode="verify" title="Check your email" intro="Email verification is not available yet." />; }
+export function LoginPage() { return <AuthPage mode="login" title="Good to see you" intro="Sign in with your CvSU email to pick up where you left off." />; }
+export function RegisterPage() { return <AuthPage mode="register" title="Join KabsuHayan" intro="Sign up with your CvSU email to buy, sell, or rent around campus." />; }
+export function VerifyEmailPage() { return <AuthPage mode="verify" title="Check your email" intro="Email verification is not set up yet." />; }
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [codeSent, setCodeSent] = useState(false);
@@ -183,9 +183,9 @@ export function ForgotPasswordPage() {
     <div className="auth-layout">
       <AuthArtworkPanel />
       <section className="auth-panel">
-        <p className="eyebrow">CvSU STUDENT ACCOUNT</p>
-        <h1>{success ? "Password updated" : "Reset your password"}</h1>
-        <p className="auth-intro">{success ? "Your password has been changed." : codeSent ? "Enter the six-digit code sent to your email and choose a new password." : "Enter your email and we’ll send you a six-digit verification code."}</p>
+        <p className="eyebrow">YOUR CVSU ACCOUNT</p>
+        <h1>{success ? "Password changed" : codeSent ? "Check your inbox" : "Forgot your password?"}</h1>
+        <p className="auth-intro">{success ? "You’re all set. Use your new password to log in." : codeSent ? "Enter the six-digit code from your email, then choose a new password." : "Enter your email and we’ll send you a six-digit code."}</p>
         {success ? <Link className="button button-primary form-button" to="/login">Go to login</Link> : <form className="app-form" onSubmit={submit}>
           {!codeSent
             ? <label>Email<input name="email" type="email" required maxLength="254" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@cvsu.edu.ph" /></label>
@@ -247,9 +247,9 @@ export function ResetPasswordPage() {
     <div className="auth-layout">
       <AuthArtworkPanel />
       <section className="auth-panel">
-        <p className="eyebrow">CvSU STUDENT ACCOUNT</p>
-        <h1>Choose a new password</h1>
-        <p className="auth-intro">Create a new password for your account.</p>
+        <p className="eyebrow">YOUR CVSU ACCOUNT</p>
+        <h1>Set a new password</h1>
+        <p className="auth-intro">Choose a password you haven’t used for this account before.</p>
         {success ? <><p className="form-notice success" role="status">{notice}</p><Link className="button button-primary form-button" to="/login">Go to login</Link></> : token ? <>
           <form className="app-form" onSubmit={submit}>
             <label>New password<input name="password" type="password" required minLength="8" maxLength="128" autoComplete="new-password" placeholder="At least 8 characters" /></label>
@@ -284,13 +284,13 @@ export function AuthDialog({ onClose, onSuccess }) {
     }
   };
 
-  const title = mode === "login" ? "Log in to continue" : "Create your account";
-  const intro = mode === "login" ? "Sign in to save items, message sellers, or post a listing." : "One student account works for buying, selling, and renting.";
+  const title = mode === "login" ? "Good to see you" : "Join KabsuHayan";
+  const intro = mode === "login" ? "Sign in to save a find, message a seller, or post your own listing." : "Use your CvSU email to get started with campus buying and selling.";
 
   return <div className="auth-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-dialog-title">
       <button className="auth-modal-close" type="button" aria-label="Close sign in dialog" onClick={onClose}>×</button>
-      <p className="eyebrow">CvSU STUDENT ACCOUNT</p><h1 id="auth-dialog-title">{title}</h1><p className="auth-intro">{intro}</p>
+      <p className="eyebrow">YOUR CVSU ACCOUNT</p><h1 id="auth-dialog-title">{title}</h1><p className="auth-intro">{intro}</p>
       <form className="app-form" onSubmit={submit}>
         {mode === "register" && <><label>Full name<input name="name" required minLength="2" maxLength="100" placeholder="Your full name" /></label><label>Student number<input name="studentNumber" required placeholder="e.g. 202412345" /></label></>}
         <label>CvSU email<input name="email" type="email" required placeholder="name@cvsu.edu.ph" /></label>
@@ -301,7 +301,7 @@ export function AuthDialog({ onClose, onSuccess }) {
       </form>
       {notice && <p className="form-notice" role="alert">{notice}</p>}
       <p className="auth-switch">{mode === "login" ? "New here?" : "Already have an account?"} <button type="button" className="auth-mode-link" onClick={() => { setNotice(""); setMode(mode === "login" ? "register" : "login"); }}>{mode === "login" ? "Create an account" : "Log in"}</button></p>
-      <p className="auth-footer">Your account can buy, sell, and rent items.</p>
+      <p className="auth-footer">Buy, sell, and rent with other CvSU Indang students.</p>
     </section>
     {submitting && <AuthScreenLoader message={mode === "login" ? "Signing you in…" : "Creating your account…"} />}
   </div>;
@@ -328,10 +328,10 @@ export function InlineLoginPage({ nextPath, onSuccess }) {
     }
   };
 
-  const title = mode === "login" ? "Log in to view your profile" : "Create your account";
-  const intro = mode === "login" ? "Sign in to see your listings, favorites, and account settings." : "Create one student account for buying, selling, and renting.";
+  const title = mode === "login" ? "Sign in to your profile" : "Join KabsuHayan";
+  const intro = mode === "login" ? "See your listings, saved items, and account details." : "Sign up with your CvSU email and start buying or selling around campus.";
 
-  return <section className="auth-inline"><div className="auth-panel"><p className="eyebrow">CvSU STUDENT ACCOUNT</p><h1>{title}</h1><p className="auth-intro">{intro}</p><form className="app-form" onSubmit={submit}>
+  return <section className="auth-inline"><div className="auth-panel"><p className="eyebrow">YOUR CVSU ACCOUNT</p><h1>{title}</h1><p className="auth-intro">{intro}</p><form className="app-form" onSubmit={submit}>
     {mode === "register" && <><label>Full name<input name="name" required minLength="2" maxLength="100" placeholder="Your full name" /></label><label>Student number<input name="studentNumber" required placeholder="e.g. 202412345" /></label></>}
     <label>CvSU email<input name="email" type="email" required placeholder="name@cvsu.edu.ph" /></label>
     <label>Password<input name="password" type="password" required minLength="8" placeholder="At least 8 characters" /></label>
@@ -340,5 +340,5 @@ export function InlineLoginPage({ nextPath, onSuccess }) {
     <button className="button button-primary form-button" disabled={submitting} aria-busy={submitting}><AuthButtonContent submitting={submitting} loadingLabel={mode === "login" ? "Signing in…" : "Creating account…"} label={mode === "login" ? "Log in" : "Create account"} /></button>
   </form>{notice && <p className="form-notice" role="alert">{notice}</p>}
   <p className="auth-switch">{mode === "login" ? "New here?" : "Already have an account?"} <button type="button" className="auth-mode-link" onClick={() => { setNotice(""); setMode(mode === "login" ? "register" : "login"); }}>{mode === "login" ? "Create an account" : "Log in"}</button></p>
-  <p className="auth-footer">Your profile stays inside the marketplace.</p></div>{submitting && <AuthScreenLoader message={mode === "login" ? "Signing you in…" : "Creating your account…"} />}</section>;
+  <p className="auth-footer">Made for the CvSU Indang community.</p></div>{submitting && <AuthScreenLoader message={mode === "login" ? "Signing you in…" : "Creating your account…"} />}</section>;
 }

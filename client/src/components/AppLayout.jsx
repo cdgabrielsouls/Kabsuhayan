@@ -509,7 +509,9 @@ export default function AppLayout() {
       </header>
 
       <main className="app-content">
-        <Outlet context={pageContext} />
+        <div key={location.pathname} className="page-transition">
+          <Outlet context={pageContext} />
+        </div>
       </main>
 
       <ConfirmDialog open={Boolean(confirmation)} title={confirmation?.title} message={confirmation?.message} confirmText={confirmation?.confirmText} cancelText={confirmation?.cancelText} danger={confirmation?.danger} onCancel={() => resolveConfirmation(false)} onConfirm={() => resolveConfirmation(true)} />

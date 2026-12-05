@@ -35,11 +35,16 @@ function NotFoundPage() {
   return (
     <section className="simple-page">
       <p className="eyebrow">KABSUHAYAN</p>
-      <h1>Page not found</h1>
-      <p>The page may have moved or the address may be incorrect.</p>
+      <h1>That page isn’t here</h1>
+      <p>The link may be old, or the page may have moved.</p>
       <a className="button button-primary" href="/app/home">Back to home</a>
     </section>
   );
+}
+
+function PageTransition({ children }) {
+  const { pathname } = useLocation();
+  return <div key={pathname} className="page-transition">{children}</div>;
 }
 
 function AuthPrompt({ nextPath }) {
@@ -86,8 +91,8 @@ function AdminRequired() {
 function MapTestPage() {
   return (
     <main style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
-      <h1>Campus Map Test</h1>
-      <p>Explore the CvSU Indang area.</p>
+      <h1>Around CvSU Indang</h1>
+      <p>Take a look around the campus area.</p>
 
       <CampusMap />
     </main>
@@ -99,14 +104,14 @@ export default function App() {
     <BrowserRouter>
     
 <Routes>
-  <Route path="/" element={<LandingPage />} />
-  <Route path="/map-test" element={<MapTestPage />} />
+  <Route path="/" element={<PageTransition><LandingPage /></PageTransition>} />
+  <Route path="/map-test" element={<PageTransition><MapTestPage /></PageTransition>} />
 
-  <Route path="/login" element={<LoginPage />} />
-  <Route path="/register" element={<RegisterPage />} />
-  <Route path="/reset-password" element={<ResetPasswordPage />} />
-  <Route path="/verify-email" element={<VerifyEmailPage />} />
-  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+  <Route path="/login" element={<PageTransition><LoginPage /></PageTransition>} />
+  <Route path="/register" element={<PageTransition><RegisterPage /></PageTransition>} />
+  <Route path="/reset-password" element={<PageTransition><ResetPasswordPage /></PageTransition>} />
+  <Route path="/verify-email" element={<PageTransition><VerifyEmailPage /></PageTransition>} />
+  <Route path="/forgot-password" element={<PageTransition><ForgotPasswordPage /></PageTransition>} />
 
   <Route element={<AppLayout />}>
     <Route path="/app" element={<Navigate to="/app/home" replace />} />
@@ -128,7 +133,7 @@ export default function App() {
   </Route>
 
   <Route path="/admin/*" element={<AdminRequired />} />
-  <Route path="*" element={<NotFoundPage />} />
+  <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
 </Routes>
 
     </BrowserRouter>

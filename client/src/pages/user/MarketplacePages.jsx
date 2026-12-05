@@ -72,12 +72,12 @@ export function MarketplacePage({ isHome = true }) {
     <section className={`market-page ${isHome ? "is-home" : ""}`}>
       <div className={`market-heading ${isHome ? "shop-hero" : ""}`}>
         <div>
-          <p className="eyebrow">{isHome ? "STUDENT-TO-STUDENT MARKETPLACE" : "INDANG MAIN CAMPUS"}</p>
-          <h1>{isHome ? <>Good finds, <span>close to campus.</span></> : "Marketplace"}</h1>
-          <p className="page-intro">{isHome ? "Find your next campus essential, shared by students like you." : "Browse listings from fellow CvSU students."}</p>
+          <p className="eyebrow">{isHome ? "MADE FOR KABSUHENYOS" : "CVSU INDANG"}</p>
+          <h1>{isHome ? <>Good finds, <span>from Kabsuhenyos.</span></> : "All listings"}</h1>
+          <p className="page-intro">{isHome ? "Books, uniforms, and campus essentials posted by fellow students. Got something to sell or rent? List it here." : "See what students around campus are selling or renting."}</p>
           {isHome && <div className="shop-hero-actions">
             <Link className="button button-secondary post-link" to="/app/profile/new">Post an item <span aria-hidden="true">↗</span></Link>
-            <span>Buy, sell &amp; rent around campus</span>
+            <span>Buy, sell &amp; rent with fellow students</span>
           </div>}
         </div>
         {isHome && <div className="shop-hero-art" aria-hidden="true">
@@ -95,7 +95,7 @@ export function MarketplacePage({ isHome = true }) {
         ))}
       </div></div>
 
-      <div className="category-heading"><h2>Explore categories</h2>{category !== "All categories" && <button className="text-link" onClick={() => setCategory("All categories")}>Clear</button>}</div>
+      <div className="category-heading"><h2>Shop by category</h2>{category !== "All categories" && <button className="text-link" onClick={() => setCategory("All categories")}>Clear</button>}</div>
       <div className="category-row">
         {categories.map((name, index) => (
           <button key={name} className={`category-tile category-${index} ${category === name ? "selected" : ""}`} onClick={() => setCategory(category === name ? "All categories" : name)}>
@@ -104,16 +104,16 @@ export function MarketplacePage({ isHome = true }) {
         ))}
       </div>
 
-      <div className="results-heading"><div><h2>{isHome ? "Featured picks" : "Shop all listings"}</h2><small>{products.length} {products.length === 1 ? "item" : "items"} available</small></div>
+      <div className="results-heading"><div><h2>{isHome ? "Worth a look" : "All campus listings"}</h2><small>{products.length} {products.length === 1 ? "item" : "items"} available</small></div>
         <div className="result-controls"><label>Up to ₱<input type="number" min="0" value={maximumPrice} onChange={(event) => setMaximumPrice(event.target.value)} placeholder="Any price" /></label><select aria-label="Sort listings" value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
       </div>
 
       {listingError && <p className="market-error-note" role="alert"><span aria-hidden="true">!</span> Could not load listings. {listingError} Make sure the server and MongoDB are running.</p>}
       {listingsLoading ? <p className="empty-state">Loading listings…</p> : products.length ? <div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} isFavorite={favorites.includes(product.id)} onToggleFavorite={toggleFavorite} showFavorite={!profile?.id || String(product.sellerId) !== String(profile.id)} />)}</div> : <div className={`empty-state marketplace-empty ${listingError ? "has-error" : ""}`}>
         <div className="market-empty-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 18h28l-2.5 23h-23L10 18Z" /><path d="M17 19v-5a7 7 0 0 1 14 0v5M19 27c2 2 8 2 10 0" /><path d="m36 7 1.5 3.5L41 12l-3.5 1.5L36 17l-1.5-3.5L31 12l3.5-1.5L36 7Z" /></svg></div>
-        <p className="eyebrow">{listingError ? "MARKETPLACE UNAVAILABLE" : "YOUR NEXT FIND STARTS HERE"}</p>
-        <h2>{listingError ? "We couldn’t load the listings" : "No listings just yet"}</h2>
-        <p>{listingError ? "Please check your connection and try again in a little while." : "Be the first to share something useful with the campus community."}</p>
+        <p className="eyebrow">{listingError ? "HAVING TROUBLE" : "THE FIRST POST IS YOURS"}</p>
+        <h2>{listingError ? "Listings didn’t load" : "Nothing posted yet"}</h2>
+        <p>{listingError ? "Check your connection and give it another try." : "Got something another student could use? Put it up for sale or rent."}</p>
         {!listingError && <Link className="button button-primary" to="/app/profile/new">Post the first item <span aria-hidden="true">↗</span></Link>}
       </div>}
     </section>
@@ -198,10 +198,10 @@ export function CartPage({ directCheckout = false }) {
 
   return <section className="cart-page">
     <p className="eyebrow">{directCheckout ? "CHECKOUT" : "YOUR BAG"}</p>
-    <h1>{directCheckout ? "Buy Now" : "Cart"}</h1>
-    <p className="page-intro">{directCheckout ? "Review the meet-up details and send your order request." : "Choose what you’re ready to order."}</p>
+    <h1>{directCheckout ? "Buy this item" : "Your cart"}</h1>
+    <p className="page-intro">{directCheckout ? "Choose a meet-up and send your request to the seller." : "Take a look at your picks before you send an order."}</p>
     {notice && <p className="form-notice" role="status">{notice}</p>}
-    {!items.length ? <div className="empty-state"><h2>{directCheckout ? "This listing is unavailable" : "Your cart is empty"}</h2><p>{directCheckout ? "It may have been removed or is not available to buy now." : "Add something from the marketplace and it’ll show up here."}</p><Link className="button button-primary" to="/app/marketplace">Browse items</Link></div> : orderPlaced ? <div className="empty-state"><h2>Order request sent</h2><p>The seller will review your request. You can follow its status in your orders.</p><Link className="button button-primary" to="/app/orders">View my orders</Link></div> : <>
+    {!items.length ? <div className="empty-state"><h2>{directCheckout ? "This item isn’t available" : "Nothing in your cart yet"}</h2><p>{directCheckout ? "It may have been removed or someone else may have bought it." : "Browse around and add something when you find it."}</p><Link className="button button-primary" to="/app/marketplace">Browse items</Link></div> : orderPlaced ? <div className="empty-state"><h2>Request sent to the seller</h2><p>You can check for updates in your orders.</p><Link className="button button-primary" to="/app/orders">View my orders</Link></div> : <>
       {!directCheckout && <div className="cart-select-all">
         <label><input type="checkbox" checked={allSelected} onChange={() => setSelectedKeys(allSelected ? [] : items.map((item) => item.key))} /> Select all</label>
         <span>{selectedItems.length} selected</span>
@@ -219,12 +219,12 @@ export function CartPage({ directCheckout = false }) {
               <p>{product.category} · {product.condition}</p>
               <strong>₱{unitPrice.toLocaleString("en-PH")}{offerType === "rent" ? <small> / day</small> : null}</strong>
               <div className="checkout-details-block">
-                <h3>Select meet-up location</h3><p>Choose one of the locations provided by the seller.</p>
+                <h3>Pick a meet-up spot</h3><p>Choose one of the places the seller listed.</p>
                 {(product.meetupLocations || []).length ? <>
                   <CheckoutMeetupMap locations={product.meetupLocations} selectedId={checkoutDetails[key]?.meetupLocationId || ""} onSelect={(id) => updateCheckoutDetail(key, "meetupLocationId", id)} />
                   <div className="checkout-location-list">{product.meetupLocations.map((location, index) => { const id = String(location._id || location.id || location.name); return <label key={id}><input type="radio" name={`meetup-${key}`} checked={checkoutDetails[key]?.meetupLocationId === id} onChange={() => updateCheckoutDetail(key, "meetupLocationId", id)} /><span className="checkout-pin-number">{index + 1}</span>{location.name}</label>; })}</div>
                 </> : <p className="form-notice">This listing has no saved meet-up locations. Ask the seller to update the listing.</p>}
-                <h3>Meet-up schedule</h3>
+                <h3>When works for you?</h3>
                 <div className="cart-meetup-options">
                   <label>Preferred date<select value={checkoutDetails[key]?.meetupDate || ""} onChange={(event) => { const date = event.target.value; const time = getAvailableMeetupTimes(product.availableMeetups, date)[0] || ""; updateCheckoutDetail(key, "meetupDate", date); updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", date && time ? `${date}-${time}` : ""); }} required><option value="">Select date</option>{getUpcomingMeetupDates(product.availableMeetups).map((date) => <option key={date} value={date}>{formatMeetupDate(date)}</option>)}<option value="custom">Arrange date in chat</option></select></label>
                   <label>Preferred time<select value={checkoutDetails[key]?.meetupTime || ""} disabled={checkoutDetails[key]?.meetupDate === "custom"} onChange={(event) => { const time = event.target.value; updateCheckoutDetail(key, "meetupTime", time); updateCheckoutDetail(key, "meetupSlotId", checkoutDetails[key]?.meetupDate && time ? `${checkoutDetails[key].meetupDate}-${time}` : ""); }} required={checkoutDetails[key]?.meetupDate !== "custom"}><option value="">{checkoutDetails[key]?.meetupDate === "custom" ? "Arrange in chat" : "Select time"}</option>{getAvailableMeetupTimes(product.availableMeetups, checkoutDetails[key]?.meetupDate).map((time) => <option key={time} value={time}>{formatMeetupTime(time)}</option>)}</select></label>
@@ -276,8 +276,8 @@ export function OrdersPage() {
 
   return <section className="cart-page">
     <p className="eyebrow">YOUR ACTIVITY</p>
-    <h1>{view === "sales" ? "Manage Orders" : "My Orders"}</h1>
-    <p className="page-intro">{view === "sales" ? "Review requests and coordinate meet-ups with buyers and renters." : "Track your purchases, rentals, and meet-up plans."}</p>
+    <h1>{view === "sales" ? "Orders for your listings" : "Your orders"}</h1>
+    <p className="page-intro">{view === "sales" ? "See who wants to buy or rent your listings, and sort out the details here." : "Follow your orders and meet-up plans here."}</p>
     {ordersError && <p className="form-notice" role="alert">{ordersError}</p>}
     <nav className="order-tabs" aria-label="Order type">
       <button type="button" className={`order-tab ${view === "purchases" ? "active" : ""}`} aria-pressed={view === "purchases"} onClick={() => { setView("purchases"); setActiveTab("All"); }}>Purchases{purchaseBadge > 0 && <span className="order-count-badge">{purchaseBadge}</span>}</button>
@@ -291,7 +291,7 @@ export function OrdersPage() {
       })}
     </nav>
     {view === "sales" && <div className="seller-order-summary"><article><small>Pending</small><strong>{roleOrders.filter((order) => order.orderStatus === "Pending").length}</strong></article><article><small>Confirmed</small><strong>{roleOrders.filter((order) => order.orderStatus === "Confirmed").length}</strong></article><article><small>Completed</small><strong>{roleOrders.filter((order) => order.orderStatus === "Completed").length}</strong></article></div>}
-    {!visibleOrders.length ? <div className="empty-state"><h2>{filteredOrders.length ? `No orders in “${activeTab}”` : view === "sales" ? "No order requests yet" : view === "rentals" ? "No rentals yet" : "No purchases yet"}</h2><p>{filteredOrders.length ? "Orders will appear here when they reach this step." : view === "sales" ? "Buyer and renter requests will appear here." : "Your transactions will appear here."}</p>{view !== "sales" && <Link className="button button-primary" to="/app/marketplace">Browse items</Link>}</div> :
+    {!visibleOrders.length ? <div className="empty-state"><h2>{filteredOrders.length ? `No ${activeTab.toLowerCase()} orders right now` : view === "sales" ? "No one’s sent an order yet" : view === "rentals" ? "No rentals yet" : "No purchases yet"}</h2><p>{filteredOrders.length ? "They’ll show up here when there’s an update." : view === "sales" ? "Requests for your listings will show up here." : "Your orders will show up here once you place one."}</p>{view !== "sales" && <Link className="button button-primary" to="/app/marketplace">Browse items</Link>}</div> :
       <div className="order-list">{visibleOrders.map((order) => {
         const isSeller = String(order.sellerId) === String(profile.id);
         const reviewDraft = reviewDrafts[order.orderId] || { rating: 0, review: "" };
@@ -362,7 +362,7 @@ export function ProductDetailsPage() {
     getProductReviews(product.id).then((items) => { if (active) setReviews(items); }).catch(() => {});
     return () => { active = false; };
   }, [product?.id]);
-  if (!product) return <section className="simple-page"><h1>Listing not found</h1><Link to="/app/marketplace">Back to Marketplace</Link></section>;
+  if (!product) return <section className="simple-page"><h1>We can’t find that listing</h1><Link to="/app/marketplace">Back to Marketplace</Link></section>;
   const isSeller = Boolean(profile.id) && String(product.sellerId) === String(profile.id);
   const offers = getOfferTypes(product);
   const stock = getStock(product);
@@ -431,7 +431,7 @@ export function ProductDetailsPage() {
         <h1>{product.title}</h1>
         <div className="product-price-list">{offers.map((offer) => <div className="product-detail-price" key={offer}><span>{offer === "buy" ? "Buy" : "Rent"}</span><strong>₱{getOfferPrice(product, offer).toLocaleString("en-PH")}{offer === "rent" && <small> / day</small>}</strong></div>)}</div>
         <div className={`product-availability ${unavailable ? "unavailable" : ""}`}><i />{unavailable ? unavailableLabel : `${stock} ${stock === 1 ? "item" : "items"} available`} · Meet-up only</div>
-        <div className="product-description-block"><h2>Item details</h2><p className="details-description">{product.description}</p></div>
+        <div className="product-description-block"><h2>About this item</h2><p className="details-description">{product.description}</p></div>
         <section className="product-reviews"><div className="product-reviews-heading"><h2>Ratings &amp; reviews</h2><strong>{product.ratingCount ? `★ ${Number(product.ratingAverage).toFixed(1)} · ${product.ratingCount} ${product.ratingCount === 1 ? "review" : "reviews"}` : "No ratings yet"}</strong></div>
           {reviews.length ? <div className="product-review-list">{reviews.map((review) => <article key={`${review._id}-${review.reviewedAt}`}><div><b>{review.buyerName || "Student buyer"}</b><span className="review-stars">{"★".repeat(review.buyerRating)}{"☆".repeat(5 - review.buyerRating)}</span></div>{review.buyerReview && <p>{review.buyerReview}</p>}<small>{review.reviewedAt ? new Date(review.reviewedAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" }) : "Verified order"}</small></article>)}</div> : <p className="field-hint">Reviews from buyers will appear here after their orders are received.</p>}
         </section>
