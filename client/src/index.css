@@ -1208,6 +1208,23 @@ select {
 .message-composer .button:active:not(:disabled) { transform: scale(.97); }
 .message-composer .button:disabled { cursor: default; opacity: .48; box-shadow: none; }
 .message-composer .button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.message-composer-tools { display: flex; flex: none; align-items: center; gap: 5px; }
+.message-composer .message-file-input { display: none; }
+.message-tool-button { width: 38px; height: 38px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #647261; cursor: pointer; }
+.message-tool-button:hover:not(:disabled) { background: #edf3ea; color: var(--green); }
+.message-tool-button:disabled { cursor: default; opacity: .45; }
+.message-tool-button.recording { background: #fff0ee; color: #b93832; }
+.message-tool-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.message-composer-input { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.message-composer-input > input { width: 100%; }
+.message-attachment-pending { display: flex; align-items: center; gap: 7px; color: #687365; font-size: 10px; }
+.message-attachment-pending span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.message-attachment-pending button { width: 20px; height: 20px; flex: none; padding: 0; border: 0; border-radius: 50%; background: #edf1eb; color: #596456; cursor: pointer; font-size: 16px; line-height: 1; }
+.message-recording-status { color: #b93832; font-size: 10px; }
+.message-attachment { min-width: 120px; min-height: 30px; margin: 3px 0; }
+.message-attachment > img, .message-attachment > video { display: block; width: min(100%, 300px); max-height: 240px; border-radius: 10px; object-fit: contain; }
+.message-attachment > audio { display: block; width: min(100%, 300px); min-height: 38px; }
+.message-attachment > small { color: inherit; opacity: .75; font-size: 10px; }
 .messages-empty { min-height: 100%; margin: 0; padding: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; background: radial-gradient(ellipse at 50% 40%, #f4f8f1, transparent 58%); }
 .messages-empty .messages-empty-mark { width: 62px; height: 62px; margin-bottom: 16px; border-radius: 20px; }
 .messages-empty .messages-empty-mark svg { width: 28px; height: 28px; }

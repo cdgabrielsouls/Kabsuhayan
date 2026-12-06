@@ -258,9 +258,21 @@ export async function getMessageThread(userId, productId) {
   return request(`/messages/thread?${params.toString()}`);
 }
 
-export async function sendMessage({ recipientId, productId, body }) {
+export async function sendMessage({ recipientId, productId, body, attachment }) {
   return request("/messages", {
     method: "POST",
-    body: JSON.stringify({ recipientId, productId, body }),
+    body: JSON.stringify({ recipientId, productId, body, ...(attachment ? { attachment } : {}) }),
   });
+}
+
+export async function getMessageAttachment(messageId) {
+  const token = getAuthToken();
+  const response = await fetch(`${API_URL}/messages/${encodeURIComponent(messageId)}/attachment`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || "Could not load this attachment.");
+  }
+  return response.blob();
 }
