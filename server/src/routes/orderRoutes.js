@@ -171,6 +171,25 @@ router.post("/", async (req, res) => {
   return res.status(201).json({ orders: created, skipped });
 });
 
+// DELETE /api/orders/:id — remove a cancelled order from buyer or seller history.
+router.delete("/:id", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid order ID." });
+
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: "Order not found." });
+    const isBuyer = String(order.buyerId) === String(req.user._id);
+    const isSeller = String(order.sellerId) === String(req.user._id);
+    if (!isBuyer && !isSeller) return res.status(403).json({ message: "You cannot access this order." });
+    if (order.orderStatus !== "Cancelled") return res.status(409).json({ message: "Only cancelled orders can be removed." });
+
+    await order.deleteOne();
+    return res.status(200).json({ message: "Cancelled order removed." });
+  } catch {
+    return res.status(500).json({ message: "Could not remove the cancelled order." });
+  }
+});
+
 // PATCH /api/orders/:id — buyer and seller have different status transitions.
 router.post("/:id/review", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid order ID." });

@@ -165,6 +165,12 @@ export async function updateOrder(orderId, updates) {
   });
 }
 
+export async function deleteOrder(orderId) {
+  return request(`/orders/${encodeURIComponent(orderId)}`, {
+    method: "DELETE",
+  });
+}
+
 export async function submitOrderReview(orderId, { rating, review }) {
   return request(`/orders/${encodeURIComponent(orderId)}/review`, {
     method: "POST",

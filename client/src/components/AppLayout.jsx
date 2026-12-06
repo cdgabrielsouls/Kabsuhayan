@@ -4,7 +4,7 @@ import { MdOutlineSwipe } from "react-icons/md";
 import { AuthDialog, Brand } from "../pages/public/PublicPages";
 import ConfirmDialog from "./ConfirmDialog";
 import { getListingStock } from "../data/productUtils";
-import { clearAuthSession, createOrders, createProduct, deleteProduct as deleteProductRequest, getAuthToken, getCurrentUser, getMessages, getNotifications, getOrders, getProducts, getStoredUser, markAllNotificationsRead, markNotificationRead, submitOrderReview as submitOrderReviewRequest, updateCurrentUser, updateOrder as updateOrderRequest, updateProduct, markProductAsSold } from "../services/api";
+import { clearAuthSession, createOrders, createProduct, deleteOrder as deleteOrderRequest, deleteProduct as deleteProductRequest, getAuthToken, getCurrentUser, getMessages, getNotifications, getOrders, getProducts, getStoredUser, markAllNotificationsRead, markNotificationRead, submitOrderReview as submitOrderReviewRequest, updateCurrentUser, updateOrder as updateOrderRequest, updateProduct, markProductAsSold } from "../services/api";
 
 const navigation = [
   ["/app/marketplace", "Home", "home"],
@@ -415,6 +415,18 @@ export default function AppLayout() {
     }
   };
 
+  const deleteOrder = async (orderId) => {
+    try {
+      await deleteOrderRequest(orderId);
+      setOrders((current) => current.filter((item) => item.orderId !== orderId));
+      setOrdersError("");
+      return true;
+    } catch (error) {
+      setOrdersError(error.message);
+      return false;
+    }
+  };
+
   const submitOrderReview = async (orderId, review) => {
     try {
       const result = await submitOrderReviewRequest(orderId, review);
@@ -452,6 +464,7 @@ export default function AppLayout() {
     setCartQuantity,
     checkoutCart,
     updateOrder,
+    deleteOrder,
     submitOrderReview,
     confirmAction: askConfirmation,
     getStock,
