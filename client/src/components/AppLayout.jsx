@@ -402,6 +402,9 @@ export default function AppLayout() {
     try {
       const { order } = await updateOrderRequest(orderId, updates);
       setOrders((current) => current.map((item) => item.orderId === orderId ? order : item));
+      if (updates.orderStatus === "Cancelled" || updates.orderStatus === "Confirmed") {
+        getProducts().then(setListings).catch((error) => setListingError(error.message));
+      }
       window.dispatchEvent(new Event("kabsuhayan:notifications"));
       window.dispatchEvent(new Event("kabsuhayan:messages"));
       setOrdersError("");

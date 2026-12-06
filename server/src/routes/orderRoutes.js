@@ -227,7 +227,7 @@ router.patch("/:id", async (req, res) => {
         || (isSeller && order.orderStatus === "Awaiting return" && orderStatus === "Completed")
         || (isBuyer && order.orderStatus === "Awaiting meet-up" && orderStatus === "To review")
         || (isBuyer && order.orderStatus === "Rental ongoing" && orderStatus === "Awaiting return")
-        || (isBuyer && order.orderStatus === "Pending" && orderStatus === "Cancelled")
+        || (isBuyer && ["Pending", "Confirmed"].includes(order.orderStatus) && orderStatus === "Cancelled")
         || (["To ship", "To receive", "To review", "Returns"].includes(order.orderStatus) && ((isSeller && orderStatus === "Completed") || (isBuyer && orderStatus === "To review")));
       if (!allowed) return res.status(409).json({ message: "That order status change is not allowed." });
 
@@ -244,7 +244,9 @@ router.patch("/:id", async (req, res) => {
       if (orderStatus === "Cancelled" && previousStatus === "Confirmed") {
         const product = await Product.findById(order.productId);
         if (product) {
-          product.stock += order.quantity;
+          if (order.offerType === "buy") {
+            product.stock += order.quantity;
+          }
           product.status = "available";
           await product.save();
         }
