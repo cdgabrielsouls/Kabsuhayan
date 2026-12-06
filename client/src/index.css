@@ -250,6 +250,10 @@ p { line-height: 1.5; }
 .order-main { min-width: 0; }
 .order-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
 .order-title-row h2 { margin: 7px 0 0; font-size: 17px; }
+.order-side-actions { display: flex; align-items: flex-start; gap: 8px; }
+.order-remove-button { width: 34px; height: 34px; flex: none; display: grid; place-items: center; padding: 0; border: 1px solid #ead8d5; border-radius: 9px; background: #fffafa; color: #a63d35; cursor: pointer; }
+.order-remove-button:hover { background: #fff0ee; border-color: #dda8a1; }
+.order-remove-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .order-type-badge { display: inline-flex; padding: 4px 8px; border-radius: 20px; background: #edf3ea; color: var(--green); font-size: 9px; font-weight: 750; }
 .order-type-badge.rent { background: #f7edc9; color: #6e5810; }
 .order-price { flex: none; padding-top: 3px; color: var(--green); font-size: 15px; }
