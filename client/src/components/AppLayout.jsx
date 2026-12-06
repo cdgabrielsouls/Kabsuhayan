@@ -524,7 +524,7 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className="app-content">
+      <main className={`app-content${location.pathname === "/app/messages" ? " messages-app-content" : ""}`}>
         <div key={location.pathname} className="page-transition">
           <Outlet context={pageContext} />
         </div>
