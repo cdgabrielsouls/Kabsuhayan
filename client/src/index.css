@@ -1245,7 +1245,7 @@ select {
 }
 
 @media (max-width: 760px) {
-  .app-shell { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .app-shell.app-shell-messages { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .messages-app-content { height: auto; min-height: 0; flex: 1; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   .messages-page > .page-intro { margin-bottom: 17px; }
   .messages-panel { height: auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 0; background: transparent; box-shadow: none; }
@@ -1291,4 +1291,31 @@ select {
   .campus-map-editor .campus-map-container { grid-column: 1; grid-row: 2; height: 230px; }
   .campus-map-editor .meetup-location-list { grid-column: 1; grid-row: 3; max-height: 220px; }
   .campus-map-editor > .map-limit-message { grid-column: 1; grid-row: 4; }
+}
+
+@media (max-width: 500px) {
+  .shop-hero { min-height: 165px; padding: 16px 14px; }
+  .shop-hero > div:first-child { max-width: 68%; }
+  .shop-hero h1 { font-size: clamp(25px, 7vw, 30px); }
+  .shop-hero-art { width: 32%; }
+  .order-tabs { gap: 5px; margin: 12px 0; }
+  .order-tab { min-height: 39px; padding-inline: 10px; font-size: 11px; }
+  .order-list { gap: 10px; }
+  .order-card { gap: 10px; padding: 10px; }
+  .order-photo { height: clamp(135px, 45vw, 160px); }
+  .order-title-row { flex-wrap: wrap; gap: 6px; }
+  .order-title-row > div:first-child { min-width: 0; flex: 1 1 100%; }
+  .order-title-row h2 { font-size: 15px; overflow-wrap: anywhere; }
+  .order-side-actions { width: 100%; min-width: 0; align-items: center; justify-content: flex-end; gap: 7px; }
+  .order-price { min-width: 0; flex: 0 1 auto; font-size: 14px; text-align: right; }
+  .order-price small { display: block; white-space: normal; }
+  .order-seller { overflow-wrap: anywhere; }
+  .product-breadcrumb { gap: 5px; margin-bottom: 12px; font-size: 9px; }
+  .product-detail-layout { gap: 12px; }
+  .product-main-image, .product-image-placeholder { min-height: min(65vw, 260px); }
+  .product-gallery-caption { font-size: 8px; }
+  .product-purchase-panel { padding: 14px; }
+  .product-purchase-panel h1 { font-size: clamp(22px, 6vw, 27px); }
+  .product-detail-price strong { font-size: 18px; }
+  .product-offer-actions { grid-template-columns: minmax(0, 1fr); }
 }

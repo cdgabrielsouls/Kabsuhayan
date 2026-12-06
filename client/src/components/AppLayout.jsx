@@ -477,7 +477,7 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${location.pathname === "/app/messages" ? " app-shell-messages" : ""}`}>
       <aside className="desktop-nav" aria-label="Main navigation">
         <Link className="nav-mark" to="/app/home" aria-label="KabsuHayan home">K</Link>
         {navigation.map(([to, label, icon]) => (
