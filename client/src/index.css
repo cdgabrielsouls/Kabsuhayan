@@ -758,7 +758,7 @@ p { line-height: 1.5; }
 .admin-header-actions { display: flex; align-items: center; gap: 16px; }
 .admin-mode-label { display: inline-flex; align-items: center; gap: 7px; color: #e2ede3; font-size: 10px; }
 .admin-mode-label i { width: 7px; height: 7px; border-radius: 50%; background: #e2c34f; box-shadow: 0 0 0 3px #e2c34f25; }
-.admin-return-link { padding: 9px 12px; border: 1px solid #ffffff45; border-radius: 9px; background: #ffffff12; color: #fff; font-size: 11px; font-weight: 650; }
+.admin-return-link { padding: 9px 12px; border: 1px solid #ffffff45; border-radius: 9px; background: #ffffff12; color: #fff; font-family: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
 .admin-return-link:hover { background: #ffffff24; }
 .admin-return-link span { margin-left: 5px; color: #f2d25e; }
 .admin-layout { max-width: 1380px; min-height: calc(100vh - 76px); margin: auto; padding: 26px clamp(16px, 3vw, 38px); display: grid; grid-template-columns: 228px minmax(0, 1fr); align-items: start; gap: 30px; }

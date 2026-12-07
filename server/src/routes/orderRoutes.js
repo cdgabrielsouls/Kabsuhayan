@@ -3,11 +3,11 @@ const mongoose = require("mongoose");
 const Order = require("../models/Order");
 const Product = require("../models/Product");
 const Message = require("../models/Message");
-const { requireAuth } = require("../middleware/requireAuth");
+const { requireAuth, requireStudent } = require("../middleware/requireAuth");
 const createNotification = require("../utils/createNotification");
 
 const router = express.Router();
-router.use(requireAuth);
+router.use(requireAuth, requireStudent);
 
 function serialize(order) {
   const value = order.toObject ? order.toObject() : order;

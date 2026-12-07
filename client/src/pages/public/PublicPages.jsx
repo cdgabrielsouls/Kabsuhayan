@@ -75,8 +75,8 @@ function AuthPage({ mode, title, intro }) {
     }
     setSubmitting(true);
     try {
-      await submitAccount(mode, form);
-      navigate(next, { replace: true });
+      const account = await submitAccount(mode, form);
+      navigate(account.user?.role === "admin" ? "/admin" : next, { replace: true });
     } catch (error) {
       setNotice(error.message);
     } finally {
@@ -320,7 +320,7 @@ export function InlineLoginPage({ nextPath, onSuccess }) {
     try {
       const account = await submitAccount(mode, new FormData(event.currentTarget));
       onSuccess(account);
-      navigate(nextPath, { replace: true });
+      navigate(account.user?.role === "admin" ? "/admin" : nextPath, { replace: true });
     } catch (error) {
       setNotice(error.message);
     } finally {

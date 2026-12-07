@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { MdOutlineSwipe } from "react-icons/md";
 import { AuthDialog, Brand } from "../pages/public/PublicPages";
 import ConfirmDialog from "./ConfirmDialog";
@@ -476,6 +476,8 @@ export default function AppLayout() {
     logout,
   };
 
+  if (profile.role === "admin") return <Navigate to="/admin" replace />;
+
   return (
     <div className={`app-shell${location.pathname === "/app/messages" ? " app-shell-messages" : ""}`}>
       <aside className="desktop-nav" aria-label="Main navigation">
@@ -551,7 +553,7 @@ export default function AppLayout() {
         const nextPath = authDialog.nextPath;
         finishLogin(account);
         setAuthDialog(null);
-        navigate(nextPath);
+        navigate(account.user?.role === "admin" ? "/admin" : nextPath);
       }} />}
     </div>
   );

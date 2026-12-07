@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Brand } from "../public/PublicPages";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { deleteAdminUser, getAdminListings, getAdminReports, getAdminSummary, getAdminUsers, getNotifications, reviewAdminListing, reviewAdminReport, updateAdminUserRole, updateAdminUserStatus } from "../../services/api";
+import { clearAuthSession, deleteAdminUser, getAdminListings, getAdminReports, getAdminSummary, getAdminUsers, getNotifications, reviewAdminListing, reviewAdminReport, updateAdminUserRole, updateAdminUserStatus } from "../../services/api";
 
 const tabs = [
   ["overview", "Overview"],
@@ -233,6 +233,7 @@ function AdminReports() {
 
 export default function AdminPages() {
   const location = useLocation();
+  const navigate = useNavigate();
   const requestedSection = location.pathname.split("/")[2] || "overview";
   const section = tabs.some(([id]) => id === requestedSection) ? requestedSection : "overview";
   const heading = tabs.find(([id]) => id === section)?.[1] || "Overview";
@@ -240,8 +241,8 @@ export default function AdminPages() {
   return (
     <main className="admin-page">
       <header className="admin-header">
-        <Brand to="/app/home" />
-        <div className="admin-header-actions"><span className="admin-mode-label"><i />Admin</span><Link className="admin-return-link" to="/app/home">Back to marketplace <span aria-hidden="true">↗</span></Link></div>
+        <Brand to="/admin" />
+        <div className="admin-header-actions"><span className="admin-mode-label"><i />Admin</span><button className="admin-return-link" type="button" onClick={() => { clearAuthSession(); navigate("/login", { replace: true }); }}>Log out</button></div>
       </header>
 
       <div className="admin-layout">

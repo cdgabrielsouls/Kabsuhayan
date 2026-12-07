@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 const User = require("../models/User");
-const { optionalAuth, requireAuth } = require("../middleware/requireAuth");
+const { optionalAuth, requireAuth, requireStudent } = require("../middleware/requireAuth");
 const createNotification = require("../utils/createNotification");
 const Message = require("../models/Message");
 
@@ -89,7 +89,7 @@ router.get("/:id/reviews", async (req, res) => {
 });
 
 // POST /api/products — gumawa ng product
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireAuth, requireStudent, async (req, res) => {
   try {
     const {
       title,

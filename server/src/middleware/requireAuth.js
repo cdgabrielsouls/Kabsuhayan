@@ -45,4 +45,11 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { optionalAuth, requireAuth, requireAdmin };
+function requireStudent(req, res, next) {
+  if (req.user?.role !== "user") {
+    return res.status(403).json({ message: "This action is only available to student accounts." });
+  }
+  next();
+}
+
+module.exports = { optionalAuth, requireAuth, requireAdmin, requireStudent };
