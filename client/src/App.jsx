@@ -88,6 +88,32 @@ function AdminRequired() {
   return <AdminPages />;
 }
 
+function MarketplaceAccess() {
+  const [access, setAccess] = useState(() => getAuthToken() ? "checking" : "guest");
+
+  useEffect(() => {
+    if (!getAuthToken()) {
+      setAccess("guest");
+      return;
+    }
+
+    let active = true;
+    getCurrentUser()
+      .then(({ user }) => {
+        if (active) setAccess(user.role === "admin" ? "admin" : "student");
+      })
+      .catch(() => {
+        if (active) setAccess("guest");
+      });
+
+    return () => { active = false; };
+  }, []);
+
+  if (access === "checking") return <section className="simple-page"><p>Checking access…</p></section>;
+  if (access === "admin") return <Navigate to="/admin" replace />;
+  return <AppLayout />;
+}
+
 function MapTestPage() {
   return (
     <main style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
@@ -113,7 +139,7 @@ export default function App() {
   <Route path="/verify-email" element={<PageTransition><VerifyEmailPage /></PageTransition>} />
   <Route path="/forgot-password" element={<PageTransition><ForgotPasswordPage /></PageTransition>} />
 
-  <Route element={<AppLayout />}>
+  <Route element={<MarketplaceAccess />}>
     <Route path="/app" element={<Navigate to="/app/home" replace />} />
     <Route path="/app/home" element={<Navigate to="/app/marketplace" replace />} />
     <Route path="/app/marketplace" element={<MarketplacePage />} />
