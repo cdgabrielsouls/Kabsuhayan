@@ -1,0 +1,14 @@
+{
+  "rewrites": [
+    { "source": "/app", "destination": "/" },
+    { "source": "/app/:path*", "destination": "/" },
+    { "source": "/admin", "destination": "/" },
+    { "source": "/admin/:path*", "destination": "/" },
+    { "source": "/login", "destination": "/" },
+    { "source": "/register", "destination": "/" },
+    { "source": "/reset-password", "destination": "/" },
+    { "source": "/verify-email", "destination": "/" },
+    { "source": "/forgot-password", "destination": "/" },
+    { "source": "/map-test", "destination": "/" }
+  ]
+}
