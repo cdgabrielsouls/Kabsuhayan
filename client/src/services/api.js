@@ -208,13 +208,6 @@ export async function updateAdminUserStatus(id, status) {
   });
 }
 
-export async function updateAdminUserRole(id, role) {
-  return request(`/admin/users/${encodeURIComponent(id)}/role`, {
-    method: "PATCH",
-    body: JSON.stringify({ role }),
-  });
-}
-
 export async function deleteAdminUser(id) {
   return request(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

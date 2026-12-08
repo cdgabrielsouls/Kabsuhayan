@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Brand } from "../public/PublicPages";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { clearAuthSession, deleteAdminUser, getAdminListings, getAdminReports, getAdminSummary, getAdminUsers, getNotifications, reviewAdminListing, reviewAdminReport, updateAdminUserRole, updateAdminUserStatus } from "../../services/api";
+import { clearAuthSession, deleteAdminUser, getAdminListings, getAdminReports, getAdminSummary, getAdminUsers, getNotifications, reviewAdminListing, reviewAdminReport, updateAdminUserStatus } from "../../services/api";
 
 const tabs = [
   ["overview", "Overview"],
@@ -157,11 +157,11 @@ function AdminStudents() {
   };
   useEffect(() => { loadUsers(); }, []);
 
-  const updateUser = async (user, action, value) => {
+  const updateUserStatus = async (user, status) => {
     setBusyId(user.id);
     setError("");
     try {
-      const result = action === "status" ? await updateAdminUserStatus(user.id, value) : await updateAdminUserRole(user.id, value);
+      const result = await updateAdminUserStatus(user.id, status);
       setUsers((current) => current.map((item) => item.id === user.id ? result.user : item));
     } catch (requestError) { setError(requestError.message); }
     finally { setBusyId(""); }
@@ -189,9 +189,9 @@ function AdminStudents() {
     {error && <p className="form-notice" role="alert">{error}</p>}
     {loading ? <div className="admin-empty-state"><p>Loading accounts…</p></div> : !filtered.length ? <EmptyState title="No matching accounts" message="Try another search or status filter." /> : <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Student</th><th>Campus ID</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>{filtered.map((user) => <tr key={user.id}>
       <td><strong>{user.name}</strong><small>{user.email}</small></td><td>{user.studentNumber || "—"}</td>
-      <td><select disabled={busyId === user.id} value={user.role} onChange={(event) => updateUser(user, "role", event.target.value)} aria-label={`Role for ${user.name}`}><option value="user">Student</option><option value="admin">Admin</option></select></td>
+      <td>{user.role === "admin" ? "Admin" : "Student"}</td>
       <td><span className={`admin-account-status ${user.status}`}>{user.status}</span></td><td>{new Date(user.createdAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" })}</td>
-      <td><div className="admin-row-actions"><button type="button" disabled={busyId === user.id} onClick={() => updateUser(user, "status", user.status === "active" ? "disabled" : "active")}>{user.status === "active" ? "Disable" : "Activate"}</button><button type="button" className="danger" disabled={busyId === user.id} onClick={() => setConfirmingUser(user)}>Delete</button></div></td>
+      <td><div className="admin-row-actions"><button type="button" disabled={busyId === user.id} onClick={() => updateUserStatus(user, user.status === "active" ? "disabled" : "active")}>{user.status === "active" ? "Disable" : "Activate"}</button><button type="button" className="danger" disabled={busyId === user.id} onClick={() => setConfirmingUser(user)}>Delete</button></div></td>
     </tr>)}</tbody></table></div>}
   </section><ConfirmDialog open={Boolean(confirmingUser)} title="Delete student account?" message={`Delete the account for ${confirmingUser?.name || "this student"}? This cannot be undone.`} confirmText="Delete account" danger onCancel={() => setConfirmingUser(null)} onConfirm={() => { const user = confirmingUser; setConfirmingUser(null); if (user) removeUser(user); }} /></>;
 }
