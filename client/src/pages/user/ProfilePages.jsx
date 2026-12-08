@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import ProductCard from "../../components/ProductCard";
 import ProductForm from "../../components/ProductForm";
-import { getSellerListings } from "../../services/api";
+import { getSellerListings, getSellerReviews } from "../../services/api";
 
 function ProfileTabs({ active }) {
   return <nav className="profile-tabs" aria-label="Profile sections">
@@ -30,9 +30,13 @@ export function MyListingsPage() {
   const [editing, setEditing] = useState(null);
   const completedListings = myListings.filter((item) => ["sold", "rented"].includes(item.status));
   const activeListings = myListings.filter((item) => !["sold", "rented"].includes(item.status));
-  const saveEdit = (values) => {
-    updateListing(editing.id, values);
-    setEditing(null);
+  const saveEdit = async (values) => {
+    if (!await confirmAction({
+      title: "Submit listing changes?",
+      message: "Your updated listing will go back to admin review and won’t be visible publicly until approved.",
+      confirmText: "Submit for review",
+    })) return;
+    if (await updateListing(editing.id, values)) setEditing(null);
   };
   const renderListings = (items) => <div className="product-grid">{items.map((item) => <div key={item.id}><ProductCard product={item} showFavorite={false} />{item.moderationStatus !== "approved" && <p className={`listing-review-status ${item.moderationStatus === "rejected" ? "rejected" : "pending"}`}>{item.moderationStatus === "rejected" ? `Rejected${item.moderationNote ? `: ${item.moderationNote}` : ". Edit and resubmit for review."}` : "Pending admin approval. Only you can see this listing."}</p>}<div className="listing-manage"><label>Status<select value={item.status || "available"} onChange={(event) => updateListing(item.id, { status: event.target.value })}><option value="available">Available</option><option value="sold">Sold</option><option value="rented">Rented</option></select></label>{item.moderationStatus === "approved" && item.status !== "sold" && item.status !== "rented" && <button type="button" className="mark-sold" onClick={async () => { if (await confirmAction({ title: "Mark listing as sold?", message: `Mark “${item.title}” as sold? Buyers will no longer be able to order it.`, confirmText: "Mark as sold" })) updateListing(item.id, { status: "sold" }); }}>Mark as sold</button>}<button type="button" onClick={() => { setEditing(item); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button><button type="button" className="danger-link" onClick={() => deleteListing(item.id)}>Delete</button></div></div>)}</div>;
   return <section className="profile-page"><p className="eyebrow">YOUR ACCOUNT</p><h1>Your listings</h1><p className="page-intro">Keep track of what you’re selling or renting around campus.</p><ProfileTabs active="listings" />
@@ -49,6 +53,7 @@ export function SellerProfilePage() {
   const { sellerId } = useParams();
   const { favorites, toggleFavorite } = useOutletContext();
   const [sellerListings, setSellerListings] = useState([]);
+  const [sellerReviews, setSellerReviews] = useState({ reviews: [], ratingAverage: 0, ratingCount: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -56,8 +61,13 @@ export function SellerProfilePage() {
     let active = true;
     setLoading(true);
     setError("");
-    getSellerListings(sellerId)
-      .then((products) => { if (active) setSellerListings(products); })
+    Promise.all([getSellerListings(sellerId), getSellerReviews(sellerId)])
+      .then(([products, reviews]) => {
+        if (active) {
+          setSellerListings(products);
+          setSellerReviews(reviews);
+        }
+      })
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -75,6 +85,14 @@ export function SellerProfilePage() {
     </div>
     {error && <p className="form-notice" role="alert">{error}</p>}
     {loading ? <div className="empty-state"><p>Loading seller profile…</p></div> : !sellerListings.length ? <div className="empty-state"><h2>No listings to show</h2><p>There aren’t any approved posts on this profile right now.</p></div> : <>
+      <section className="product-reviews seller-profile-reviews">
+        <div className="product-reviews-heading"><h2>Buyer ratings &amp; reviews</h2><strong>{sellerReviews.ratingCount ? `★ ${Number(sellerReviews.ratingAverage).toFixed(1)} · ${sellerReviews.ratingCount} ${sellerReviews.ratingCount === 1 ? "review" : "reviews"}` : "No ratings yet"}</strong></div>
+        {sellerReviews.reviews.length ? <div className="product-review-list">{sellerReviews.reviews.map((review) => <article key={`${review._id}-${review.reviewedAt}`}>
+          <div><b>{review.buyerName || "Student buyer"} · {review.title}</b><span className="review-stars" aria-label={`${review.buyerRating} out of 5 stars`}>{"★".repeat(review.buyerRating)}{"☆".repeat(5 - review.buyerRating)}</span></div>
+          {review.buyerReview && <p>{review.buyerReview}</p>}
+          <small>{review.reviewedAt ? new Date(review.reviewedAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" }) : "Verified order"}</small>
+        </article>)}</div> : <p className="field-hint">Reviews from buyers will appear after they confirm receiving an item.</p>}
+      </section>
       <section className="my-listing-section"><h2>Still available <span>{availableListings.length}</span></h2>
         {availableListings.length ? <div className="product-grid">{availableListings.map((item) => <ProductCard key={item.id} product={item} isFavorite={favorites.includes(item.id)} onToggleFavorite={() => toggleFavorite(item.id)} />)}</div> : <p className="field-hint">No items available right now.</p>}
       </section>
@@ -130,9 +148,15 @@ export function TransactionHistoryPage() {
 }
 
 export function NewListingPage() {
-  const { addListing, listingError } = useOutletContext();
+  const { addListing, listingError, confirmAction } = useOutletContext();
   const navigate = useNavigate();
   const submit = async (listing) => {
+    const confirmed = await confirmAction({
+      title: "Submit this listing?",
+      message: "Your listing will be sent to the admin for review. It won’t appear publicly until approved.",
+      confirmText: "Submit for review",
+    });
+    if (!confirmed) return false;
     if (await addListing(listing)) navigate("/app/profile/listings");
   };
   return <section className="profile-page new-listing-page">{listingError && <p className="form-notice" role="alert">Could not save the listing: {listingError}</p>}<ProductForm onSubmit={submit} onCancel={() => navigate("/app/profile")} /></section>;

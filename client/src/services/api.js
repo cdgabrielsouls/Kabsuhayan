@@ -42,6 +42,10 @@ export async function getSellerListings(sellerId) {
   return products.map(withId);
 }
 
+export async function getSellerReviews(sellerId) {
+  return request(`/products/seller/${encodeURIComponent(sellerId)}/reviews`);
+}
+
 export async function createProduct(product) {
   return withId(await request("/products", {
     method: "POST",
@@ -205,13 +209,6 @@ export async function updateAdminUserStatus(id, status) {
   return request(`/admin/users/${encodeURIComponent(id)}/status`, {
     method: "PATCH",
     body: JSON.stringify({ status }),
-  });
-}
-
-export async function updateAdminUserRole(id, role) {
-  return request(`/admin/users/${encodeURIComponent(id)}/role`, {
-    method: "PATCH",
-    body: JSON.stringify({ role }),
   });
 }
 
