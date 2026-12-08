@@ -30,9 +30,13 @@ export function MyListingsPage() {
   const [editing, setEditing] = useState(null);
   const completedListings = myListings.filter((item) => ["sold", "rented"].includes(item.status));
   const activeListings = myListings.filter((item) => !["sold", "rented"].includes(item.status));
-  const saveEdit = (values) => {
-    updateListing(editing.id, values);
-    setEditing(null);
+  const saveEdit = async (values) => {
+    if (!await confirmAction({
+      title: "Submit listing changes?",
+      message: "Your updated listing will go back to admin review and won’t be visible publicly until approved.",
+      confirmText: "Submit for review",
+    })) return;
+    if (await updateListing(editing.id, values)) setEditing(null);
   };
   const renderListings = (items) => <div className="product-grid">{items.map((item) => <div key={item.id}><ProductCard product={item} showFavorite={false} />{item.moderationStatus !== "approved" && <p className={`listing-review-status ${item.moderationStatus === "rejected" ? "rejected" : "pending"}`}>{item.moderationStatus === "rejected" ? `Rejected${item.moderationNote ? `: ${item.moderationNote}` : ". Edit and resubmit for review."}` : "Pending admin approval. Only you can see this listing."}</p>}<div className="listing-manage"><label>Status<select value={item.status || "available"} onChange={(event) => updateListing(item.id, { status: event.target.value })}><option value="available">Available</option><option value="sold">Sold</option><option value="rented">Rented</option></select></label>{item.moderationStatus === "approved" && item.status !== "sold" && item.status !== "rented" && <button type="button" className="mark-sold" onClick={async () => { if (await confirmAction({ title: "Mark listing as sold?", message: `Mark “${item.title}” as sold? Buyers will no longer be able to order it.`, confirmText: "Mark as sold" })) updateListing(item.id, { status: "sold" }); }}>Mark as sold</button>}<button type="button" onClick={() => { setEditing(item); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button><button type="button" className="danger-link" onClick={() => deleteListing(item.id)}>Delete</button></div></div>)}</div>;
   return <section className="profile-page"><p className="eyebrow">YOUR ACCOUNT</p><h1>Your listings</h1><p className="page-intro">Keep track of what you’re selling or renting around campus.</p><ProfileTabs active="listings" />
@@ -130,9 +134,15 @@ export function TransactionHistoryPage() {
 }
 
 export function NewListingPage() {
-  const { addListing, listingError } = useOutletContext();
+  const { addListing, listingError, confirmAction } = useOutletContext();
   const navigate = useNavigate();
   const submit = async (listing) => {
+    const confirmed = await confirmAction({
+      title: "Submit this listing?",
+      message: "Your listing will be sent to the admin for review. It won’t appear publicly until approved.",
+      confirmText: "Submit for review",
+    });
+    if (!confirmed) return false;
     if (await addListing(listing)) navigate("/app/profile/listings");
   };
   return <section className="profile-page new-listing-page">{listingError && <p className="form-notice" role="alert">Could not save the listing: {listingError}</p>}<ProductForm onSubmit={submit} onCancel={() => navigate("/app/profile")} /></section>;
