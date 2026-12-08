@@ -82,6 +82,7 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
     stock: initialValues.stock ?? 1,
   }));
   const [formNotice, setFormNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [meetupLocations, setMeetupLocations] = useState(
     initialValues.meetupLocations || []
   );
@@ -151,6 +152,7 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
 
   const submit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
     if (!form.availableFor.length) {
       setFormNotice("Choose at least one option: Buy or Rent.");
       return;
@@ -170,6 +172,7 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
       setFormNotice("Add at least one valid date and time range when you can meet buyers.");
       return;
     }
+    setIsSubmitting(true);
     setIsProcessingPhotos(true);
     try {
       const savedPhotos = await Promise.all(photos.map(async (photo) => (
@@ -178,7 +181,8 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
           : photo
       )));
       setPhotos(savedPhotos);
-      onSubmit({
+      setIsProcessingPhotos(false);
+      await onSubmit({
         ...form,
         type,
         price: salePrice ?? rentalPricePerDay,
@@ -194,6 +198,7 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
       setFormNotice(error instanceof Error ? error.message : "Could not prepare the selected photos.");
     } finally {
       setIsProcessingPhotos(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -310,7 +315,7 @@ export default function ProductForm({ onSubmit, onCancel, initialValues = {} }) 
         </section>
 
         <footer className="listing-form-footer">
-          <button className="button button-primary" type="submit" disabled={isProcessingPhotos}>{initialValues.id ? "Save changes" : "Publish listing"}</button>
+          <button className="button button-primary" type="submit" disabled={isProcessingPhotos || isSubmitting}>{isSubmitting ? "Submitting…" : initialValues.id ? "Save changes" : "Submit listing"}</button>
         </footer>
       </section>
 
