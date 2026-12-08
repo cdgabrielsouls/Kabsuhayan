@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import ProductCard from "../../components/ProductCard";
 import ProductForm from "../../components/ProductForm";
-import { getSellerListings } from "../../services/api";
+import { getSellerListings, getSellerReviews } from "../../services/api";
 
 function ProfileTabs({ active }) {
   return <nav className="profile-tabs" aria-label="Profile sections">
@@ -49,6 +49,7 @@ export function SellerProfilePage() {
   const { sellerId } = useParams();
   const { favorites, toggleFavorite } = useOutletContext();
   const [sellerListings, setSellerListings] = useState([]);
+  const [sellerReviews, setSellerReviews] = useState({ reviews: [], ratingAverage: 0, ratingCount: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -56,8 +57,13 @@ export function SellerProfilePage() {
     let active = true;
     setLoading(true);
     setError("");
-    getSellerListings(sellerId)
-      .then((products) => { if (active) setSellerListings(products); })
+    Promise.all([getSellerListings(sellerId), getSellerReviews(sellerId)])
+      .then(([products, reviews]) => {
+        if (active) {
+          setSellerListings(products);
+          setSellerReviews(reviews);
+        }
+      })
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -75,6 +81,14 @@ export function SellerProfilePage() {
     </div>
     {error && <p className="form-notice" role="alert">{error}</p>}
     {loading ? <div className="empty-state"><p>Loading seller profile…</p></div> : !sellerListings.length ? <div className="empty-state"><h2>No listings to show</h2><p>There aren’t any approved posts on this profile right now.</p></div> : <>
+      <section className="product-reviews seller-profile-reviews">
+        <div className="product-reviews-heading"><h2>Buyer ratings &amp; reviews</h2><strong>{sellerReviews.ratingCount ? `★ ${Number(sellerReviews.ratingAverage).toFixed(1)} · ${sellerReviews.ratingCount} ${sellerReviews.ratingCount === 1 ? "review" : "reviews"}` : "No ratings yet"}</strong></div>
+        {sellerReviews.reviews.length ? <div className="product-review-list">{sellerReviews.reviews.map((review) => <article key={`${review._id}-${review.reviewedAt}`}>
+          <div><b>{review.buyerName || "Student buyer"} · {review.title}</b><span className="review-stars" aria-label={`${review.buyerRating} out of 5 stars`}>{"★".repeat(review.buyerRating)}{"☆".repeat(5 - review.buyerRating)}</span></div>
+          {review.buyerReview && <p>{review.buyerReview}</p>}
+          <small>{review.reviewedAt ? new Date(review.reviewedAt).toLocaleDateString("en-PH", { day: "numeric", month: "short", year: "numeric" }) : "Verified order"}</small>
+        </article>)}</div> : <p className="field-hint">Reviews from buyers will appear after they confirm receiving an item.</p>}
+      </section>
       <section className="my-listing-section"><h2>Still available <span>{availableListings.length}</span></h2>
         {availableListings.length ? <div className="product-grid">{availableListings.map((item) => <ProductCard key={item.id} product={item} isFavorite={favorites.includes(item.id)} onToggleFavorite={() => toggleFavorite(item.id)} />)}</div> : <p className="field-hint">No items available right now.</p>}
       </section>

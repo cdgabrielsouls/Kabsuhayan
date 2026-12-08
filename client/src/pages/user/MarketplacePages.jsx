@@ -298,7 +298,11 @@ export function OrdersPage() {
         const scheduleDraft = scheduleDrafts[order.orderId] || {};
         const meetupDateDraft = scheduleDraft.date ?? (order.meetupDate ? new Date(order.meetupDate).toISOString().slice(0, 10) : "");
         const meetupTimeDraft = scheduleDraft.time ?? order.meetupTime ?? "";
-        const canReview = !isSeller && (order.orderStatus === "Completed" || (order.orderStatus === "To review" && order.offerType === "buy"));
+        const canReview = !isSeller && (
+          Boolean(order.buyerRating)
+          || (order.offerType === "rent" && order.orderStatus === "Completed")
+          || (order.offerType === "buy" && Boolean(order.buyerReceivedAt) && ["To review", "Completed"].includes(order.orderStatus))
+        );
         return <article className="order-card" key={order.orderId}>
           <div className={`order-photo ${order.photoTone || "tone-paper"}`}>{order.imageUrl ? <img src={order.imageUrl} alt={order.title} /> : <span>{order.symbol || "▱"}</span>}</div>
           <div className="order-main"><div className="order-title-row"><div><span className={`order-type-badge ${order.offerType}`}>{order.offerType === "rent" ? "Rent" : "Buy"}</span><h2>{order.title}</h2></div><div className="order-side-actions"><strong className="order-price">₱{(Number(order.transactionPrice ?? order.price) * Number(order.quantity || 1)).toLocaleString("en-PH")}<small>{order.quantity || 1} × ₱{Number(order.transactionPrice ?? order.price).toLocaleString("en-PH")}{order.offerType === "rent" ? " / day" : ""}</small></strong>{order.orderStatus === "Cancelled" && <button className="order-remove-button" type="button" aria-label={`Remove cancelled order for ${order.title}`} title="Remove from cancelled orders" onClick={async () => { if (await confirmAction({ title: "Remove cancelled order?", message: `Remove ${order.title} from your cancelled orders?`, confirmText: "Remove", cancelText: "Keep", danger: true })) deleteOrder(order.orderId); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3m-9 0 1 15h8l1-15M10 10v7M14 10v7" /></svg></button>}</div></div>

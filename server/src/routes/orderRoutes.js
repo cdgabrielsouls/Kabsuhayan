@@ -204,7 +204,7 @@ router.post("/:id/review", async (req, res) => {
     if (String(order.buyerId) !== String(req.user._id)) return res.status(403).json({ message: "Only the buyer can review this order." });
     const isReceived = order.offerType === "rent"
       ? order.orderStatus === "Completed"
-      : ["To review", "Completed"].includes(order.orderStatus);
+      : Boolean(order.buyerReceivedAt) && ["To review", "Completed"].includes(order.orderStatus);
     if (!isReceived) return res.status(409).json({ message: "You can review this item after confirming that you received it." });
     if (order.buyerRating) return res.status(409).json({ message: "You already reviewed this item." });
 

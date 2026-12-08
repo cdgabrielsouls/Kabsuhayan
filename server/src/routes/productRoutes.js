@@ -54,6 +54,36 @@ router.get("/seller/:sellerId", async (req, res) => {
   }
 });
 
+// GET /api/products/seller/:sellerId/reviews — reviews from a seller's completed orders.
+router.get("/seller/:sellerId/reviews", async (req, res) => {
+  if (!validId(req.params.sellerId)) {
+    return res.status(400).json({ message: "Invalid seller ID" });
+  }
+
+  try {
+    const sellerId = new mongoose.Types.ObjectId(req.params.sellerId);
+    const [reviews, [summary]] = await Promise.all([
+      Order.find({ sellerId, buyerRating: { $gte: 1 } })
+        .select("title buyerName buyerRating buyerReview reviewedAt")
+        .sort({ reviewedAt: -1 })
+        .limit(50)
+        .lean(),
+      Order.aggregate([
+        { $match: { sellerId, buyerRating: { $gte: 1 } } },
+        { $group: { _id: null, average: { $avg: "$buyerRating" }, count: { $sum: 1 } } },
+      ]),
+    ]);
+
+    return res.status(200).json({
+      reviews,
+      ratingAverage: Math.round((summary?.average || 0) * 10) / 10,
+      ratingCount: summary?.count || 0,
+    });
+  } catch {
+    return res.status(500).json({ message: "Could not load seller reviews" });
+  }
+});
+
 // GET /api/products/:id — isang product
 router.get("/:id", optionalAuth, async (req, res) => {
   if (!validId(req.params.id)) {
