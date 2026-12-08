@@ -42,6 +42,10 @@ export async function getSellerListings(sellerId) {
   return products.map(withId);
 }
 
+export async function getSellerReviews(sellerId) {
+  return request(`/products/seller/${encodeURIComponent(sellerId)}/reviews`);
+}
+
 export async function createProduct(product) {
   return withId(await request("/products", {
     method: "POST",
