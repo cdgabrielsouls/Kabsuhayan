@@ -155,30 +155,6 @@ router.patch("/reports/:id", async (req, res) => {
   }
 });
 
-// PATCH /api/admin/users/:id/role — promote or demote a user.
-router.patch("/users/:id/role", async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid user ID." });
-  const { role } = req.body;
-  if (!["user", "admin"].includes(role)) return res.status(400).json({ message: "Role must be user or admin." });
-  if (String(req.user._id) === req.params.id && role !== "admin") {
-    return res.status(400).json({ message: "You cannot remove your own admin access here." });
-  }
-
-  try {
-    const target = await User.findById(req.params.id);
-    if (!target) return res.status(404).json({ message: "User not found." });
-    if (target.role === "admin" && role === "user") {
-      const admins = await User.countDocuments({ role: "admin", status: "active" });
-      if (admins <= 1) return res.status(409).json({ message: "Promote another active admin before demoting the last one." });
-    }
-    target.role = role;
-    await target.save();
-    return res.status(200).json({ user: publicUser(target) });
-  } catch {
-    return res.status(500).json({ message: "Could not update user role." });
-  }
-});
-
 // DELETE /api/admin/users/:id — remove an account without allowing self-deletion or deleting the last admin.
 router.delete("/users/:id", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid user ID." });
